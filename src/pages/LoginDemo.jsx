@@ -11,6 +11,17 @@ const getUsers = () => {
   try { return JSON.parse(localStorage.getItem(USERS_KEY) || '{}'); } catch { return {}; }
 };
 
+// Seed demo user on first load
+(() => {
+  try {
+    const users = JSON.parse(localStorage.getItem(USERS_KEY) || '{}');
+    if (!users['demo@goeco.com']) {
+      users['demo@goeco.com'] = { name: 'Usuário Demo', password: '123456', email: 'demo@goeco.com' };
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    }
+  } catch {}
+})();
+
 const PARTICLES = Array.from({ length: 20 }, (_, i) => ({
   id: i,
   size: Math.random() * 8 + 4,
