@@ -4,7 +4,7 @@ const auth = require('../middleware/auth');
 
 const CAMPOS = [
   'content', 'image_url', 'author_name', 'author_avatar', 'author_level',
-  'waste_kg', 'waste_type', 'eco_point_name', 'location', 'achievement',
+  'waste_kg', 'waste_type', 'eco_point_name', 'achievement',
 ];
 
 // GET /api/posts?limit=50&author_email=x

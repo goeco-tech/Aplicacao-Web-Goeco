@@ -5,7 +5,7 @@ const db = require('../db');
 const authMiddleware = require('../middleware/auth');
 
 const PUBLIC_FIELDS =
-  'id, email, full_name, display_name, bio, avatar_url, banner_url, points, total_discards, total_weight_kg, co2_saved_kg, created_date';
+  'id, email, full_name, display_name, bio, avatar_url, banner_url, seller_type, points, total_discards, total_weight_kg, co2_saved_kg, created_date';
 
 const sign = (user) =>
   jwt.sign({ id: user.id, email: user.email }, process.env.JWT_SECRET, { expiresIn: '7d' });

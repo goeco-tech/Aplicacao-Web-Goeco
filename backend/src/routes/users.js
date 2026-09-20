@@ -2,7 +2,7 @@ const router = require('express').Router();
 const db = require('../db');
 
 const PUBLIC_FIELDS =
-  'id, email, full_name, display_name, bio, avatar_url, banner_url, points, total_discards, total_weight_kg, co2_saved_kg, created_date';
+  'id, email, full_name, display_name, bio, avatar_url, banner_url, seller_type, points, total_discards, total_weight_kg, co2_saved_kg, created_date';
 
 const SORTABLE = ['points', 'full_name', 'created_date', 'total_discards'];
 
