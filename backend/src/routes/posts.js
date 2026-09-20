@@ -71,38 +71,4 @@ router.delete('/:id', auth, async (req, res) => {
   }
 });
 
-// GET /api/posts/:id/comments
-router.get('/:id/comments', async (req, res) => {
-  try {
-    const rows = await db.query(
-      `SELECT * FROM comments WHERE post_id = ? ORDER BY created_date DESC LIMIT 20`,
-      [req.params.id]
-    );
-    res.json(rows);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// POST /api/posts/:id/comments
-router.post('/:id/comments', auth, async (req, res) => {
-  const { content, author_name } = req.body;
-  if (!content) return res.status(400).json({ error: 'content é obrigatório' });
-  try {
-    const comentario = await db.insert('comments', {
-      post_id: req.params.id,
-      author_email: req.user.email,
-      author_name: author_name || null,
-      content,
-    });
-    await db.query(
-      'UPDATE posts SET comments_count = comments_count + 1 WHERE id = ?',
-      [req.params.id]
-    );
-    res.status(201).json(comentario);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
 module.exports = router;

@@ -51,39 +51,4 @@ router.put('/:id', auth, async (req, res) => {
   }
 });
 
-// GET /api/conversations/:id/messages
-router.get('/:id/messages', auth, async (req, res) => {
-  try {
-    const rows = await db.query(
-      `SELECT * FROM messages WHERE conversation_id = ?
-       ORDER BY created_date ASC LIMIT 100`,
-      [req.params.id]
-    );
-    res.json(rows);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// POST /api/conversations/:id/messages
-router.post('/:id/messages', auth, async (req, res) => {
-  const { content, sender_name } = req.body;
-  if (!content) return res.status(400).json({ error: 'content é obrigatório' });
-  try {
-    const mensagem = await db.insert('messages', {
-      conversation_id: req.params.id,
-      sender_email: req.user.email,
-      sender_name: sender_name || null,
-      content,
-    });
-    await db.query(
-      'UPDATE conversations SET last_message = ?, last_message_date = ? WHERE id = ?',
-      [content, db.agora(), req.params.id]
-    );
-    res.status(201).json(mensagem);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
 module.exports = router;

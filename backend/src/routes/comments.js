@@ -12,8 +12,7 @@ router.get('/', async (req, res) => {
     const desc = sort.startsWith('-');
     const field = sort.replace(/^-/, '');
     const rows = await db.query(
-      `SELECT c.*, u.full_name AS author_name, u.avatar_url AS author_avatar
-       FROM comments c LEFT JOIN users u ON c.author_email = u.email
+      `SELECT * FROM comments c
        ${where} ORDER BY c.${field} ${desc ? 'DESC' : 'ASC'} LIMIT ${limit}`,
       params
     );
@@ -25,13 +24,14 @@ router.get('/', async (req, res) => {
 
 // POST /api/comments
 router.post('/', auth, async (req, res) => {
-  const { post_id, content } = req.body;
+  const { post_id, content, author_name } = req.body;
   if (!post_id || !content)
     return res.status(400).json({ error: 'post_id e content são obrigatórios' });
   try {
     const comment = await db.insert('comments', {
       post_id,
       author_email: req.user.email,
+      author_name: author_name || null,
       content,
     });
     await db.query('UPDATE posts SET comments_count = comments_count + 1 WHERE id = ?', [post_id]);
