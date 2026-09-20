@@ -51,9 +51,10 @@ Foi o tipo de erro que só aparece rodando a tela, não testando a API isolada.
 
 ## Armadilhas do MySQL encontradas aqui
 
-**Palavras reservadas.** `read` e `condition` não podem ser nomes de coluna.
-`notifications.read` virou `is_read`; a rota converte de volta para `read` na
-resposta, porque é isso que o frontend lê. Não "corrija" esse alias.
+**Palavras reservadas.** `read` e `condition` não podem ser nomes de coluna no
+MySQL. Com o banco em português isso deixou de ser problema (`lida`, e o campo
+`condition` nem existe mais), mas vale lembrar se algum dia alguém traduzir de
+volta ou criar coluna nova.
 
 **Não existe RETURNING.** `db.insert()` em `src/db.js` gera o UUID na aplicação
 (`crypto.randomUUID`), insere e relê a linha pelo id. Por isso todo id é
@@ -64,11 +65,13 @@ o que quebra `.toFixed()` em preço, peso e quantidade. Resolvido com
 `decimalNumbers: true` no pool. Se sumir, as telas de produto e impacto quebram.
 
 **TINYINT não é booleano.** `BOOLEAN` no MySQL é `TINYINT(1)`, e o driver devolve
-`0`/`1`. Onde o frontend compara direto (`read`), a rota converte com `!!`.
+`0`/`1`. A lista `BOOLEANOS` em `mapeamento.js` diz quais colunas converter; ao
+criar coluna booleana nova, acrescente-a lá.
 
-**Arrays viraram JSON.** `likes`, `participants`, `participant_names` são colunas
-`JSON`. Grave com `JSON.stringify()`; na leitura o mysql2 já devolve array pronto.
-Filtro por participante usa `JSON_CONTAINS(participants, JSON_QUOTE(?))`.
+**Arrays viraram JSON.** `curtidas`, `participantes` e `nomes_participantes` são
+colunas `JSON`. Grave com `JSON.stringify()`; na leitura o mysql2 já devolve
+array pronto. Filtro por participante usa
+`JSON_CONTAINS(participantes, JSON_QUOTE(?))`.
 
 **Seeds precisam de id fixo.** `INSERT IGNORE` com `UUID()` nunca colide, então
 reexecutar o script duplicava todos os dados de exemplo (virava 10 desafios em
