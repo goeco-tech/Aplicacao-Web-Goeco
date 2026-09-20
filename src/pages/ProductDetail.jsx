@@ -207,7 +207,7 @@ export default function ProductDetail() {
               )}
             </div>
             <h1 className="font-space font-bold text-2xl mb-3">{product.title}</h1>
-            <p className="font-space font-bold text-4xl text-primary">R$ {(product.price || 0).toFixed(2)}</p>
+            <p className="font-space font-bold text-4xl text-primary">R$ {(Number(product.price) || 0).toFixed(2)}</p>
           </div>
 
           {product.description && (
@@ -313,7 +313,7 @@ export default function ProductDetail() {
               )}
               <div>
                 <p className="font-medium text-sm line-clamp-1">{product.title}</p>
-                <p className="font-space font-bold text-primary">R$ {(product.price || 0).toFixed(2)}</p>
+                <p className="font-space font-bold text-primary">R$ {(Number(product.price) || 0).toFixed(2)}</p>
               </div>
             </div>
 

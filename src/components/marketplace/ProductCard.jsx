@@ -37,7 +37,7 @@ function SellerBadges({ product }) {
 }
 
 export default function ProductCard({ product }) {
-  const rating = product.seller_rating || 4.5;
+  const rating = Number(product.seller_rating) || 4.5;
   const stars = Math.round(rating);
 
   return (
@@ -79,7 +79,7 @@ export default function ProductCard({ product }) {
 
           {/* Price */}
           <p className="font-space font-bold text-xl text-primary mt-2">
-            R$ {(product.price || 0).toFixed(2)}
+            R$ {(Number(product.price) || 0).toFixed(2)}
           </p>
 
           {/* Info row */}

@@ -65,8 +65,8 @@ export default function Profile() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         {[
           { icon: Recycle, label: "Descartes", value: user.total_discards || 0, color: "text-primary" },
-          { icon: Weight, label: "Kg Reciclados", value: (user.total_weight_kg || 0).toFixed(1), color: "text-blue-500" },
-          { icon: TreePine, label: "CO₂ Evitados (kg)", value: (user.co2_saved_kg || 0).toFixed(1), color: "text-emerald-500" },
+          { icon: Weight, label: "Kg Reciclados", value: (Number(user.total_weight_kg) || 0).toFixed(1), color: "text-blue-500" },
+          { icon: TreePine, label: "CO₂ Evitados (kg)", value: (Number(user.co2_saved_kg) || 0).toFixed(1), color: "text-emerald-500" },
           { icon: TrendingUp, label: "Posts", value: posts.length, color: "text-purple-500" },
         ].map((s, i) => (
           <Card key={i}>
@@ -156,7 +156,7 @@ export default function Profile() {
               <CardContent className="p-4 flex items-center gap-4">
                 <div className="flex-1">
                   <p className="font-medium text-sm">{p.title}</p>
-                  <p className="text-xs text-muted-foreground">{p.material_type} • R$ {(p.price || 0).toFixed(2)}</p>
+                  <p className="text-xs text-muted-foreground">{p.material_type} • R$ {(Number(p.price) || 0).toFixed(2)}</p>
                 </div>
                 <Badge>{p.status}</Badge>
               </CardContent>
