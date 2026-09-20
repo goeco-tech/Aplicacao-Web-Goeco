@@ -7,7 +7,7 @@ router.get('/', async (req, res) => {
     const where = req.query.active !== undefined ? 'WHERE active = ?' : '';
     const params = req.query.active !== undefined ? [req.query.active === 'true' ? 1 : 0] : [];
     const rows = await db.query(
-      `SELECT * FROM challenges ${where} ORDER BY points ASC`,
+      `SELECT * FROM challenges ${where} ORDER BY points_reward ASC`,
       params
     );
     res.json(rows);

@@ -2,18 +2,20 @@ const router = require('express').Router();
 const db = require('../db');
 const auth = require('../middleware/auth');
 
-const POST_SELECT = `SELECT p.*, u.full_name AS author_name, u.avatar_url AS author_avatar
-                     FROM posts p LEFT JOIN users u ON p.author_email = u.email`;
+const CAMPOS = [
+  'content', 'image_url', 'author_name', 'author_avatar', 'author_level',
+  'waste_kg', 'waste_type', 'eco_point_name', 'location', 'achievement',
+];
 
 // GET /api/posts?limit=50&author_email=x
 router.get('/', async (req, res) => {
   const { author_email } = req.query;
   const limit = Math.min(parseInt(req.query.limit) || 50, 200);
   try {
-    const where = author_email ? 'WHERE p.author_email = ?' : '';
+    const where = author_email ? 'WHERE author_email = ?' : '';
     const params = author_email ? [author_email] : [];
     const rows = await db.query(
-      `${POST_SELECT} ${where} ORDER BY p.created_date DESC LIMIT ${limit}`,
+      `SELECT * FROM posts ${where} ORDER BY created_date DESC LIMIT ${limit}`,
       params
     );
     res.json(rows);
@@ -24,16 +26,13 @@ router.get('/', async (req, res) => {
 
 // POST /api/posts
 router.post('/', auth, async (req, res) => {
-  const { content, image_url } = req.body;
-  if (!content) return res.status(400).json({ error: 'content é obrigatório' });
+  if (!req.body.content) return res.status(400).json({ error: 'content é obrigatório' });
   try {
-    const post = await db.insert('posts', {
-      author_email: req.user.email,
-      content,
-      image_url: image_url || null,
-      likes: JSON.stringify([]),
-    });
-    res.status(201).json(post);
+    const dados = { author_email: req.user.email, likes: JSON.stringify([]) };
+    for (const campo of CAMPOS) {
+      if (req.body[campo] !== undefined) dados[campo] = req.body[campo];
+    }
+    res.status(201).json(await db.insert('posts', dados));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -76,9 +75,7 @@ router.delete('/:id', auth, async (req, res) => {
 router.get('/:id/comments', async (req, res) => {
   try {
     const rows = await db.query(
-      `SELECT c.*, u.full_name AS author_name, u.avatar_url AS author_avatar
-       FROM comments c LEFT JOIN users u ON c.author_email = u.email
-       WHERE c.post_id = ? ORDER BY c.created_date DESC LIMIT 20`,
+      `SELECT * FROM comments WHERE post_id = ? ORDER BY created_date DESC LIMIT 20`,
       [req.params.id]
     );
     res.json(rows);
@@ -89,19 +86,20 @@ router.get('/:id/comments', async (req, res) => {
 
 // POST /api/posts/:id/comments
 router.post('/:id/comments', auth, async (req, res) => {
-  const { content } = req.body;
+  const { content, author_name } = req.body;
   if (!content) return res.status(400).json({ error: 'content é obrigatório' });
   try {
-    const comment = await db.insert('comments', {
+    const comentario = await db.insert('comments', {
       post_id: req.params.id,
       author_email: req.user.email,
+      author_name: author_name || null,
       content,
     });
     await db.query(
       'UPDATE posts SET comments_count = comments_count + 1 WHERE id = ?',
       [req.params.id]
     );
-    res.status(201).json(comment);
+    res.status(201).json(comentario);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

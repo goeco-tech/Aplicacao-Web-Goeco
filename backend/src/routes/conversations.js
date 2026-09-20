@@ -8,7 +8,7 @@ router.get('/', auth, async (req, res) => {
     const rows = await db.query(
       `SELECT * FROM conversations
        WHERE JSON_CONTAINS(participants, JSON_QUOTE(?))
-       ORDER BY updated_date DESC LIMIT 50`,
+       ORDER BY last_message_date DESC LIMIT 50`,
       [req.user.email]
     );
     res.json(rows);
@@ -19,15 +19,19 @@ router.get('/', auth, async (req, res) => {
 
 // POST /api/conversations
 router.post('/', auth, async (req, res) => {
-  const { participants, last_message } = req.body;
+  const { participants, participant_names, last_message, is_group, group_name } = req.body;
   if (!Array.isArray(participants) || !participants.length)
     return res.status(400).json({ error: 'participants deve ser um array não vazio' });
   try {
-    const conv = await db.insert('conversations', {
+    const conversa = await db.insert('conversations', {
       participants: JSON.stringify(participants),
+      participant_names: JSON.stringify(participant_names || []),
       last_message: last_message || null,
+      last_message_date: db.agora(),
+      is_group: is_group ? 1 : 0,
+      group_name: group_name || null,
     });
-    res.status(201).json(conv);
+    res.status(201).json(conversa);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -36,9 +40,10 @@ router.post('/', auth, async (req, res) => {
 // PUT /api/conversations/:id
 router.put('/:id', auth, async (req, res) => {
   try {
-    await db.query('UPDATE conversations SET last_message = ? WHERE id = ?', [
-      req.body.last_message ?? null, req.params.id,
-    ]);
+    await db.query(
+      'UPDATE conversations SET last_message = ?, last_message_date = ? WHERE id = ?',
+      [req.body.last_message ?? null, db.agora(), req.params.id]
+    );
     const rows = await db.query('SELECT * FROM conversations WHERE id = ?', [req.params.id]);
     res.json(rows[0] || {});
   } catch (err) {
@@ -50,9 +55,8 @@ router.put('/:id', auth, async (req, res) => {
 router.get('/:id/messages', auth, async (req, res) => {
   try {
     const rows = await db.query(
-      `SELECT m.*, u.full_name AS sender_name, u.avatar_url AS sender_avatar
-       FROM messages m LEFT JOIN users u ON m.sender_email = u.email
-       WHERE m.conversation_id = ? ORDER BY m.created_date ASC LIMIT 100`,
+      `SELECT * FROM messages WHERE conversation_id = ?
+       ORDER BY created_date ASC LIMIT 100`,
       [req.params.id]
     );
     res.json(rows);
@@ -63,18 +67,20 @@ router.get('/:id/messages', auth, async (req, res) => {
 
 // POST /api/conversations/:id/messages
 router.post('/:id/messages', auth, async (req, res) => {
-  const { content } = req.body;
+  const { content, sender_name } = req.body;
   if (!content) return res.status(400).json({ error: 'content é obrigatório' });
   try {
-    const message = await db.insert('messages', {
+    const mensagem = await db.insert('messages', {
       conversation_id: req.params.id,
       sender_email: req.user.email,
+      sender_name: sender_name || null,
       content,
     });
-    await db.query('UPDATE conversations SET last_message = ? WHERE id = ?', [
-      content, req.params.id,
-    ]);
-    res.status(201).json(message);
+    await db.query(
+      'UPDATE conversations SET last_message = ?, last_message_date = ? WHERE id = ?',
+      [content, db.agora(), req.params.id]
+    );
+    res.status(201).json(mensagem);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

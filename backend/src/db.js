@@ -10,6 +10,9 @@ const pool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 10,
   charset: 'utf8mb4',
+  // Sem isto o mysql2 devolve DECIMAL como string e o frontend quebra
+  // ao chamar .toFixed() em preço, peso e quantidade.
+  decimalNumbers: true,
 });
 
 async function query(sql, params = []) {
@@ -29,4 +32,7 @@ async function insert(table, data) {
   return found[0];
 }
 
-module.exports = { query, insert, pool, randomUUID };
+// DATETIME no formato que o MySQL aceita ('YYYY-MM-DD HH:MM:SS')
+const agora = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+module.exports = { query, insert, pool, randomUUID, agora };
