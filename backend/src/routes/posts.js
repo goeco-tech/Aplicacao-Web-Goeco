@@ -2,21 +2,19 @@ const router = require('express').Router();
 const db = require('../db');
 const auth = require('../middleware/auth');
 
-const POST_SELECT = `SELECT p.*, u.full_name AS author_name, u.avatar_url AS author_avatar
-                     FROM posts p LEFT JOIN users u ON p.author_email = u.email`;
+const CAMPOS = [
+  'content', 'image_url', 'author_name', 'author_avatar', 'author_level',
+  'waste_kg', 'waste_type', 'eco_point_name', 'achievement',
+];
 
 // GET /api/posts?limit=50&author_email=x
 router.get('/', async (req, res) => {
   const { author_email } = req.query;
   const limit = Math.min(parseInt(req.query.limit) || 50, 200);
   try {
-    const where = author_email ? 'WHERE p.author_email = ?' : '';
+    const where = author_email ? 'WHERE email_autor = ?' : '';
     const params = author_email ? [author_email] : [];
-    const rows = await db.query(
-      `${POST_SELECT} ${where} ORDER BY p.created_date DESC LIMIT ${limit}`,
-      params
-    );
-    res.json(rows);
+    res.json(await db.buscar('publicacoes', `${where} ORDER BY data_criacao DESC LIMIT ${limit}`, params));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -24,16 +22,13 @@ router.get('/', async (req, res) => {
 
 // POST /api/posts
 router.post('/', auth, async (req, res) => {
-  const { content, image_url } = req.body;
-  if (!content) return res.status(400).json({ error: 'content é obrigatório' });
+  if (!req.body.content) return res.status(400).json({ error: 'content é obrigatório' });
   try {
-    const post = await db.insert('posts', {
-      author_email: req.user.email,
-      content,
-      image_url: image_url || null,
-      likes: JSON.stringify([]),
-    });
-    res.status(201).json(post);
+    const dados = { author_email: req.user.email, likes: JSON.stringify([]) };
+    for (const campo of CAMPOS) {
+      if (req.body[campo] !== undefined) dados[campo] = req.body[campo];
+    }
+    res.status(201).json(await db.insert('publicacoes', dados));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -42,19 +37,17 @@ router.post('/', auth, async (req, res) => {
 // PUT /api/posts/:id — curtidas e contadores
 router.put('/:id', auth, async (req, res) => {
   const { likes, likes_count, comments_count } = req.body;
-  const sets = [];
-  const params = [];
-  if (likes !== undefined) { sets.push('likes = ?'); params.push(JSON.stringify(likes)); }
-  if (likes_count !== undefined) { sets.push('likes_count = ?'); params.push(likes_count); }
-  if (comments_count !== undefined) { sets.push('comments_count = ?'); params.push(comments_count); }
-  if (!sets.length) return res.status(400).json({ error: 'Nenhum campo para atualizar' });
+  const dados = {};
+  if (likes !== undefined) dados.likes = JSON.stringify(likes);
+  if (likes_count !== undefined) dados.likes_count = likes_count;
+  if (comments_count !== undefined) dados.comments_count = comments_count;
+  if (!Object.keys(dados).length)
+    return res.status(400).json({ error: 'Nenhum campo para atualizar' });
 
   try {
-    params.push(req.params.id);
-    await db.query(`UPDATE posts SET ${sets.join(', ')} WHERE id = ?`, params);
-    const rows = await db.query('SELECT * FROM posts WHERE id = ?', [req.params.id]);
-    if (!rows.length) return res.status(404).json({ error: 'Post não encontrado' });
-    res.json(rows[0]);
+    const atualizado = await db.atualizar('publicacoes', req.params.id, dados);
+    if (!atualizado) return res.status(404).json({ error: 'Publicação não encontrada' });
+    res.json(atualizado);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -63,45 +56,10 @@ router.put('/:id', auth, async (req, res) => {
 // DELETE /api/posts/:id
 router.delete('/:id', auth, async (req, res) => {
   try {
-    await db.query('DELETE FROM posts WHERE id = ? AND author_email = ?', [
+    await db.query('DELETE FROM publicacoes WHERE id = ? AND email_autor = ?', [
       req.params.id, req.user.email,
     ]);
     res.json({ ok: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// GET /api/posts/:id/comments
-router.get('/:id/comments', async (req, res) => {
-  try {
-    const rows = await db.query(
-      `SELECT c.*, u.full_name AS author_name, u.avatar_url AS author_avatar
-       FROM comments c LEFT JOIN users u ON c.author_email = u.email
-       WHERE c.post_id = ? ORDER BY c.created_date DESC LIMIT 20`,
-      [req.params.id]
-    );
-    res.json(rows);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// POST /api/posts/:id/comments
-router.post('/:id/comments', auth, async (req, res) => {
-  const { content } = req.body;
-  if (!content) return res.status(400).json({ error: 'content é obrigatório' });
-  try {
-    const comment = await db.insert('comments', {
-      post_id: req.params.id,
-      author_email: req.user.email,
-      content,
-    });
-    await db.query(
-      'UPDATE posts SET comments_count = comments_count + 1 WHERE id = ?',
-      [req.params.id]
-    );
-    res.status(201).json(comment);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
