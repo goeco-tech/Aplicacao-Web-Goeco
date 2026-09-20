@@ -15,9 +15,9 @@ const PARTICLES = Array.from({ length: 20 }, (_, i) => ({
 }));
 
 const FEATURES = [
-  { icon: Recycle, text: "Recicle eletrônicos com pontos" },
-  { icon: Zap, text: "Gamificação e recompensas" },
-  { icon: TreePine, text: "Impacto ambiental real" },
+  { icon: Recycle, text: "Descarte responsável com recompensas" },
+  { icon: Zap, text: "Desafios, rankings e prêmios semanais" },
+  { icon: TreePine, text: "Calcule e reduza sua pegada de carbono" },
 ];
 
 export default function Login() {
@@ -59,24 +59,26 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex overflow-hidden relative bg-gradient-to-br from-emerald-950 via-teal-900 to-cyan-950">
+    <div className="min-h-screen flex overflow-hidden relative bg-emerald-950">
 
-      {/* Animated background blobs */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -left-40 w-96 h-96 bg-emerald-500/20 rounded-full animate-blob blur-3xl" />
-        <div className="absolute top-1/2 -right-40 w-80 h-80 bg-cyan-400/15 rounded-full animate-blob delay-1000 blur-3xl" />
-        <div className="absolute bottom-0 left-1/3 w-72 h-72 bg-teal-400/15 rounded-full animate-blob delay-2000 blur-3xl" />
+      {/* Video background */}
+      <video
+        autoPlay
+        loop
+        muted
+        playsInline
+        className="absolute inset-0 w-full h-full object-cover"
+        style={{ zIndex: 0 }}
+      >
+        <source src="/goeco-bg.mp4" type="video/mp4" />
+      </video>
 
-        {/* Grid overlay */}
-        <div
-          className="absolute inset-0 opacity-10"
-          style={{
-            backgroundImage: 'linear-gradient(rgba(52,211,153,0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(52,211,153,0.3) 1px, transparent 1px)',
-            backgroundSize: '60px 60px',
-          }}
-        />
+      {/* Dark overlay sobre o vídeo */}
+      <div className="absolute inset-0 bg-gradient-to-br from-emerald-950/80 via-teal-950/70 to-cyan-950/80" style={{ zIndex: 1 }} />
 
-        {/* Floating particles */}
+
+      {/* Floating particles */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ zIndex: 2 }}>
         {PARTICLES.map(p => (
           <div
             key={p.id}
@@ -94,7 +96,7 @@ export default function Login() {
       </div>
 
       {/* Left panel — branding (hidden on mobile) */}
-      <div className="hidden lg:flex flex-col justify-between w-1/2 px-16 py-14 relative z-10">
+      <div className="hidden lg:flex flex-col justify-between w-1/2 px-16 py-14 relative" style={{ zIndex: 10 }}>
         {/* Logo */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -118,19 +120,19 @@ export default function Login() {
           >
             <div className="inline-flex items-center gap-2 bg-emerald-400/10 border border-emerald-400/20 rounded-full px-4 py-1.5 mb-6">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-emerald-300 text-sm font-medium">Plataforma Eco-Sustentável</span>
+              <span className="text-emerald-300 text-sm font-medium">Plataforma de Sustentabilidade Digital</span>
             </div>
             <h1 className="font-outfit font-black text-5xl text-white leading-[1.1] mb-4">
-              Recicle.
+              Descarte certo.
               <br />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">
-                Ganhe pontos.
+                Ganhe recompensas.
               </span>
               <br />
-              Salve o planeta.
+              Cuide do planeta.
             </h1>
             <p className="text-emerald-200/70 text-lg leading-relaxed max-w-md">
-              A plataforma que transforma o descarte de eletrônicos em recompensas e impacto ambiental real.
+              Conectamos você aos ecopontos mais próximos, premiamos cada descarte responsável e calculamos o impacto real das suas ações no meio ambiente.
             </p>
           </motion.div>
 
@@ -172,9 +174,9 @@ export default function Login() {
           className="grid grid-cols-3 gap-4"
         >
           {[
-            { value: "10K+", label: "Usuários" },
-            { value: "50T", label: "E-lixo reciclado" },
-            { value: "200+", label: "Ecopontos" },
+            { value: "10K+", label: "Usuários ativos" },
+            { value: "50T", label: "E-lixo descartado" },
+            { value: "200+", label: "Ecopontos mapeados" },
           ].map((s, i) => (
             <div key={i} className="bg-white/5 border border-white/10 rounded-2xl p-4 text-center">
               <p className="font-outfit font-black text-2xl text-emerald-400">{s.value}</p>
@@ -185,7 +187,7 @@ export default function Login() {
       </div>
 
       {/* Right panel — form */}
-      <div className="flex-1 flex items-center justify-center px-4 sm:px-8 py-12 relative z-10">
+      <div className="flex-1 flex items-center justify-center px-4 sm:px-8 py-12 relative" style={{ zIndex: 10 }}>
         <motion.div
           initial={{ opacity: 0, y: 30, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -309,8 +311,8 @@ export default function Login() {
             </form>
 
             <p className="text-center text-xs text-muted-foreground mt-5 flex items-center justify-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
-              Dados salvos localmente no seu navegador
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse" />
+              Sua conta é segura e protegida
             </p>
           </div>
         </motion.div>
