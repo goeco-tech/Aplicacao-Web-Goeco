@@ -1,4 +1,4 @@
-#env
+﻿#env
 .env
 .env.*
 !.env.example
@@ -30,4 +30,3 @@ dist-ssr
 
 .env
 .vite
-public/goeco-bg.mp4
