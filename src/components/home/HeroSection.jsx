@@ -36,19 +36,19 @@ export default function HeroSection() {
   const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
 
   return (
-    <section ref={ref} className="relative overflow-hidden min-h-screen flex flex-col justify-center bg-emerald-950">
+    <section ref={ref} className="relative overflow-hidden min-h-screen flex flex-col justify-center bg-slate-950">
 
       {/* === ANIMATED BACKGROUND === */}
       <div className="absolute inset-0 -z-10">
         {/* Base gradient */}
-        <div className="absolute inset-0 bg-gradient-to-br from-emerald-950 via-teal-900 to-slate-900" />
+        <div className="absolute inset-0 bg-gradient-to-br from-slate-950 via-emerald-950 to-slate-900" />
 
         {/* Mesh blobs */}
         <motion.div style={{ y }} className="absolute inset-0 pointer-events-none">
-          <div className="absolute -top-40 -left-40 w-[700px] h-[700px] bg-emerald-600/20 rounded-full blur-[120px] animate-blob" />
-          <div className="absolute top-1/2 right-0 w-[500px] h-[500px] bg-cyan-500/15 rounded-full blur-[100px] animate-blob delay-1000" />
-          <div className="absolute bottom-0 left-1/3 w-[600px] h-[600px] bg-teal-500/15 rounded-full blur-[100px] animate-blob delay-2000" />
-          <div className="absolute top-1/4 left-1/2 w-[400px] h-[400px] bg-blue-500/10 rounded-full blur-[80px] animate-blob delay-3000" />
+          <div className="absolute -top-40 -left-40 w-[700px] h-[700px] bg-emerald-800/15 rounded-full blur-[120px] animate-blob" />
+          <div className="absolute top-1/2 right-0 w-[500px] h-[500px] bg-teal-800/10 rounded-full blur-[100px] animate-blob delay-1000" />
+          <div className="absolute bottom-0 left-1/3 w-[600px] h-[600px] bg-emerald-900/10 rounded-full blur-[100px] animate-blob delay-2000" />
+          <div className="absolute top-1/4 left-1/2 w-[400px] h-[400px] bg-slate-700/10 rounded-full blur-[80px] animate-blob delay-3000" />
         </motion.div>
 
         {/* Grid */}
