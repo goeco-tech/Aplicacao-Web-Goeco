@@ -36,7 +36,7 @@ export default function HeroSection() {
   const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
 
   return (
-    <section ref={ref} className="relative overflow-hidden min-h-screen flex flex-col justify-center">
+    <section ref={ref} className="relative overflow-hidden min-h-screen flex flex-col justify-center bg-emerald-950">
 
       {/* === ANIMATED BACKGROUND === */}
       <div className="absolute inset-0 -z-10">
