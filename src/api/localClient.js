@@ -109,6 +109,34 @@ function getAccounts() {
   }
 }
 
+const DEMO_ACCOUNT = {
+  email: 'demo@goeco.com',
+  password: '123456',
+  full_name: 'Usuário Demo',
+  display_name: 'Usuário Demo',
+  bio: 'Conta de demonstração da plataforma GO-ECO.',
+  avatar_url: null,
+  banner_url: null,
+  points: 150,
+  total_discards: 3,
+  total_weight_kg: 4.2,
+  co2_saved_kg: 7.6,
+};
+
+function seedDemoAccount() {
+  try {
+    const accounts = getAccounts();
+    if (accounts.some((a) => a.email === DEMO_ACCOUNT.email)) return;
+    const now = new Date().toISOString();
+    const account = { id: generateId(), ...DEMO_ACCOUNT, created_date: now, updated_date: now };
+    accounts.push(account);
+    saveAccounts(accounts);
+    syncUserToEntity(account);
+  } catch {
+    // localStorage indisponível (navegação privada) — login manual continua funcionando
+  }
+}
+
 function saveAccounts(accounts) {
   localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
 }
@@ -295,6 +323,8 @@ const ENTITY_NAMES = [
   'Product',
   'RewardItem',
 ];
+
+seedDemoAccount();
 
 export const base44 = {
   auth,
