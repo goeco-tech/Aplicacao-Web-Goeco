@@ -2,20 +2,25 @@ const router = require('express').Router();
 const db = require('../db');
 const auth = require('../middleware/auth');
 
+// A coluna é `cond` porque `condition` é palavra reservada no MySQL;
+// a API devolve `condition` para manter o contrato com o frontend.
+const PRODUCT_SELECT = `SELECT p.id, p.title, p.description, p.price, p.images,
+                               p.seller_email, p.category, p.cond AS \`condition\`,
+                               p.created_date, p.updated_date,
+                               u.full_name AS seller_name, u.avatar_url AS seller_avatar
+                        FROM products p LEFT JOIN users u ON p.seller_email = u.email`;
+
 // GET /api/products?seller_email=x&limit=100
 router.get('/', async (req, res) => {
-  const { seller_email, limit = 100 } = req.query;
+  const { seller_email } = req.query;
+  const limit = Math.min(parseInt(req.query.limit) || 100, 200);
   try {
-    let q = `SELECT p.*, u.full_name as seller_name, u.avatar_url as seller_avatar
-             FROM products p LEFT JOIN users u ON p.seller_email = u.email`;
-    const params = [];
-    if (seller_email) {
-      params.push(seller_email);
-      q += ` WHERE p.seller_email=$${params.length}`;
-    }
-    params.push(parseInt(limit) || 100);
-    q += ` ORDER BY p.created_date DESC LIMIT $${params.length}`;
-    const { rows } = await db.query(q, params);
+    const where = seller_email ? 'WHERE p.seller_email = ?' : '';
+    const params = seller_email ? [seller_email] : [];
+    const rows = await db.query(
+      `${PRODUCT_SELECT} ${where} ORDER BY p.created_date DESC LIMIT ${limit}`,
+      params
+    );
     res.json(rows);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -25,12 +30,7 @@ router.get('/', async (req, res) => {
 // GET /api/products/:id
 router.get('/:id', async (req, res) => {
   try {
-    const { rows } = await db.query(
-      `SELECT p.*, u.full_name as seller_name, u.avatar_url as seller_avatar
-       FROM products p LEFT JOIN users u ON p.seller_email = u.email
-       WHERE p.id=$1`,
-      [req.params.id]
-    );
+    const rows = await db.query(`${PRODUCT_SELECT} WHERE p.id = ?`, [req.params.id]);
     if (!rows.length) return res.status(404).json({ error: 'Produto não encontrado' });
     res.json(rows[0]);
   } catch (err) {
@@ -43,12 +43,17 @@ router.post('/', auth, async (req, res) => {
   const { title, description, price, images, category, condition } = req.body;
   if (!title) return res.status(400).json({ error: 'title é obrigatório' });
   try {
-    const { rows } = await db.query(
-      `INSERT INTO products (title, description, price, images, seller_email, category, condition)
-       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
-      [title, description || null, price || 0, images || [], req.user.email, category || null, condition || null]
-    );
-    res.status(201).json(rows[0]);
+    const created = await db.insert('products', {
+      title,
+      description: description || null,
+      price: price || 0,
+      images: JSON.stringify(images || []),
+      seller_email: req.user.email,
+      category: category || null,
+      cond: condition || null,
+    });
+    const { cond, ...rest } = created;
+    res.status(201).json({ ...rest, condition: cond });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -57,7 +62,9 @@ router.post('/', auth, async (req, res) => {
 // DELETE /api/products/:id
 router.delete('/:id', auth, async (req, res) => {
   try {
-    await db.query('DELETE FROM products WHERE id=$1 AND seller_email=$2', [req.params.id, req.user.email]);
+    await db.query('DELETE FROM products WHERE id = ? AND seller_email = ?', [
+      req.params.id, req.user.email,
+    ]);
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
