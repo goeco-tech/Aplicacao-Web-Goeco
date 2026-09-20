@@ -1,256 +1,132 @@
-// Local client - substituto independente do @base44/sdk
-// Persiste dados no localStorage, auth local, LLM via API Anthropic (opcional)
+// API Client - conecta ao backend Node.js/MySQL via REST
+// O Vite proxy encaminha /api/* → http://localhost:3001
 
-const DB_KEY = 'goeco_db';
 const TOKEN_KEY = 'goeco_token';
-const ACCOUNTS_KEY = 'goeco_accounts';
 
-function generateId() {
-  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-    return crypto.randomUUID();
+function getToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+async function apiFetch(path, options = {}) {
+  const token = getToken();
+  const headers = { 'Content-Type': 'application/json', ...options.headers };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  const res = await fetch(path, { ...options, headers });
+
+  if (res.status === 401) {
+    localStorage.removeItem(TOKEN_KEY);
+    window.location.href = '/login';
+    throw Object.assign(new Error('Não autenticado'), { status: 401 });
   }
-  return Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Erro ${res.status}`);
+  return data;
 }
 
-function getDB() {
-  try {
-    return JSON.parse(localStorage.getItem(DB_KEY) || '{}');
-  } catch {
-    return {};
-  }
-}
+// ── Entidade genérica ────────────────────────────────────────────────────────
 
-function saveDB(db) {
-  localStorage.setItem(DB_KEY, JSON.stringify(db));
-}
+const ENTITY_ROUTES = {
+  User:         'users',
+  Post:         'posts',
+  Comment:      'comments',
+  Challenge:    'challenges',
+  EcoPoint:     'ecopoints',
+  Follow:       'follows',
+  Message:      'messages',
+  Conversation: 'conversations',
+  Notification: 'notifications',
+  Product:      'products',
+  RewardItem:   'rewards',
+};
 
-function getEntityList(name) {
-  return getDB()[name] || [];
-}
-
-function saveEntityList(name, items) {
-  const db = getDB();
-  db[name] = items;
-  saveDB(db);
-}
-
-function applySortAndLimit(items, sort, limit) {
-  let result = [...items];
-  if (sort) {
-    const desc = sort.startsWith('-');
-    const field = sort.replace(/^-/, '');
-    result.sort((a, b) => {
-      const va = a[field] ?? '';
-      const vb = b[field] ?? '';
-      if (va < vb) return desc ? 1 : -1;
-      if (va > vb) return desc ? -1 : 1;
-      return 0;
-    });
-  }
-  if (limit) result = result.slice(0, limit);
-  return result;
+function buildQuery(filters, sort, limit) {
+  const params = new URLSearchParams();
+  if (filters) Object.entries(filters).forEach(([k, v]) => params.set(k, v));
+  if (sort) params.set('sort', sort);
+  if (limit) params.set('limit', limit);
+  const qs = params.toString();
+  return qs ? `?${qs}` : '';
 }
 
 function createEntityClient(entityName) {
+  const route = ENTITY_ROUTES[entityName];
+  const base = `/api/${route}`;
+
   return {
-    list: async (sort, limit) => {
-      const items = getEntityList(entityName);
-      return applySortAndLimit(items, sort, limit);
-    },
+    list: (sort, limit) =>
+      apiFetch(`${base}${buildQuery(null, sort, limit)}`),
 
-    filter: async (filters, sort, limit) => {
-      let items = getEntityList(entityName);
-      if (filters) {
-        items = items.filter((item) =>
-          Object.entries(filters).every(([k, v]) => item[k] === v)
-        );
-      }
-      return applySortAndLimit(items, sort, limit);
-    },
+    filter: (filters, sort, limit) =>
+      apiFetch(`${base}${buildQuery(filters, sort, limit)}`),
 
-    create: async (data) => {
-      const items = getEntityList(entityName);
-      const item = {
-        id: generateId(),
-        created_date: new Date().toISOString(),
-        updated_date: new Date().toISOString(),
-        ...data,
-      };
-      items.push(item);
-      saveEntityList(entityName, items);
-      return item;
-    },
+    get: (id) =>
+      apiFetch(`${base}/${id}`),
 
-    update: async (id, data) => {
-      const items = getEntityList(entityName);
-      const idx = items.findIndex((i) => i.id === id);
-      if (idx === -1) throw new Error(`${entityName} not found: ${id}`);
-      items[idx] = { ...items[idx], ...data, updated_date: new Date().toISOString() };
-      saveEntityList(entityName, items);
-      return items[idx];
-    },
+    create: (data) =>
+      apiFetch(base, { method: 'POST', body: JSON.stringify(data) }),
 
-    delete: async (id) => {
-      const items = getEntityList(entityName);
-      const idx = items.findIndex((i) => i.id === id);
-      if (idx !== -1) {
-        items.splice(idx, 1);
-        saveEntityList(entityName, items);
-      }
-    },
+    update: (id, data) =>
+      apiFetch(`${base}/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+
+    delete: (id) =>
+      apiFetch(`${base}/${id}`, { method: 'DELETE' }),
   };
 }
 
-function getAccounts() {
-  try {
-    return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]');
-  } catch {
-    return [];
-  }
-}
-
-const DEMO_ACCOUNT = {
-  email: 'demo@goeco.com',
-  password: '123456',
-  full_name: 'Usuário Demo',
-  display_name: 'Usuário Demo',
-  bio: 'Conta de demonstração da plataforma GO-ECO.',
-  avatar_url: null,
-  banner_url: null,
-  points: 150,
-  total_discards: 3,
-  total_weight_kg: 4.2,
-  co2_saved_kg: 7.6,
-};
-
-function seedDemoAccount() {
-  try {
-    const accounts = getAccounts();
-    if (accounts.some((a) => a.email === DEMO_ACCOUNT.email)) return;
-    const now = new Date().toISOString();
-    const account = { id: generateId(), ...DEMO_ACCOUNT, created_date: now, updated_date: now };
-    accounts.push(account);
-    saveAccounts(accounts);
-    syncUserToEntity(account);
-  } catch {
-    // localStorage indisponível (navegação privada) — login manual continua funcionando
-  }
-}
-
-function saveAccounts(accounts) {
-  localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
-}
-
-function syncUserToEntity(userRecord) {
-  const items = getEntityList('User');
-  const idx = items.findIndex((u) => u.email === userRecord.email);
-  const entityUser = {
-    id: userRecord.id,
-    email: userRecord.email,
-    full_name: userRecord.full_name,
-    display_name: userRecord.display_name,
-    bio: userRecord.bio,
-    avatar_url: userRecord.avatar_url,
-    banner_url: userRecord.banner_url,
-    points: userRecord.points ?? 0,
-    total_discards: userRecord.total_discards ?? 0,
-    total_weight_kg: userRecord.total_weight_kg ?? 0,
-    co2_saved_kg: userRecord.co2_saved_kg ?? 0,
-    created_date: userRecord.created_date,
-    updated_date: new Date().toISOString(),
-  };
-  if (idx !== -1) {
-    items[idx] = { ...items[idx], ...entityUser };
-  } else {
-    items.push(entityUser);
-  }
-  saveEntityList('User', items);
-}
+// ── Auth ─────────────────────────────────────────────────────────────────────
 
 const auth = {
-  isAuthenticated: async () => {
-    const token = localStorage.getItem(TOKEN_KEY);
-    return !!token;
-  },
+  isAuthenticated: async () => !!getToken(),
 
   me: async () => {
-    const token = localStorage.getItem(TOKEN_KEY);
-    if (!token) throw Object.assign(new Error('Not authenticated'), { status: 401 });
-    const accounts = getAccounts();
-    const account = accounts.find((a) => a.email === token);
-    if (!account) throw Object.assign(new Error('User not found'), { status: 401 });
-    // Return merged data: account + any updates stored in User entity
-    const entityUsers = getEntityList('User');
-    const entityUser = entityUsers.find((u) => u.email === token);
-    return entityUser ? { ...account, ...entityUser } : account;
+    const data = await apiFetch('/api/auth/me');
+    return data;
   },
 
-  logout: (redirectUrl) => {
+  login: async (email, password) => {
+    const { token, user } = await apiFetch('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+    localStorage.setItem(TOKEN_KEY, token);
+    return user;
+  },
+
+  register: async (email, password, fullName) => {
+    const { token, user } = await apiFetch('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ email, password, full_name: fullName }),
+    });
+    localStorage.setItem(TOKEN_KEY, token);
+    return user;
+  },
+
+  logout: () => {
     localStorage.removeItem(TOKEN_KEY);
     window.location.href = '/login';
   },
 
-  redirectToLogin: (_url) => {
+  redirectToLogin: () => {
     window.location.href = '/login';
   },
 
   updateMe: async (update) => {
-    const token = localStorage.getItem(TOKEN_KEY);
-    if (!token) throw new Error('Not authenticated');
-    const accounts = getAccounts();
-    const idx = accounts.findIndex((a) => a.email === token);
-    if (idx !== -1) {
-      accounts[idx] = { ...accounts[idx], ...update, updated_date: new Date().toISOString() };
-      saveAccounts(accounts);
-      syncUserToEntity(accounts[idx]);
-      return accounts[idx];
-    }
-    throw new Error('User not found');
-  },
-
-  // Used by Login page
-  login: async (email, password) => {
-    const accounts = getAccounts();
-    const account = accounts.find((a) => a.email === email && a.password === password);
-    if (!account) throw new Error('Email ou senha incorretos');
-    localStorage.setItem(TOKEN_KEY, email);
-    return account;
-  },
-
-  register: async (email, password, fullName) => {
-    const accounts = getAccounts();
-    if (accounts.find((a) => a.email === email)) {
-      throw new Error('Este email já está cadastrado');
-    }
-    const newUser = {
-      id: generateId(),
-      email,
-      password,
-      full_name: fullName || email.split('@')[0],
-      display_name: fullName || email.split('@')[0],
-      bio: '',
-      avatar_url: null,
-      banner_url: null,
-      points: 0,
-      total_discards: 0,
-      total_weight_kg: 0,
-      co2_saved_kg: 0,
-      created_date: new Date().toISOString(),
-      updated_date: new Date().toISOString(),
-    };
-    accounts.push(newUser);
-    saveAccounts(accounts);
-    syncUserToEntity(newUser);
-    localStorage.setItem(TOKEN_KEY, email);
-    return newUser;
+    const data = await apiFetch('/api/auth/me', {
+      method: 'PUT',
+      body: JSON.stringify(update),
+    });
+    return data;
   },
 };
+
+// ── Integrações (Anthropic direto no browser) ─────────────────────────────────
 
 async function invokeLLM({ prompt, response_json_schema }) {
   const apiKey = import.meta.env.VITE_ANTHROPIC_API_KEY;
 
   if (!apiKey) {
-    // Mock fallback when no API key is configured
     if (response_json_schema) {
       return {
         item_name: 'Item Eletrônico',
@@ -310,25 +186,13 @@ async function uploadFile({ file }) {
   });
 }
 
-const ENTITY_NAMES = [
-  'User',
-  'Post',
-  'Comment',
-  'Challenge',
-  'EcoPoint',
-  'Follow',
-  'Message',
-  'Conversation',
-  'Notification',
-  'Product',
-  'RewardItem',
-];
-
-seedDemoAccount();
+// ── Export ────────────────────────────────────────────────────────────────────
 
 export const base44 = {
   auth,
-  entities: Object.fromEntries(ENTITY_NAMES.map((name) => [name, createEntityClient(name)])),
+  entities: Object.fromEntries(
+    Object.keys(ENTITY_ROUTES).map((name) => [name, createEntityClient(name)])
+  ),
   integrations: {
     Core: {
       InvokeLLM: invokeLLM,
