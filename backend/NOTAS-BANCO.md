@@ -17,9 +17,21 @@ e os 11 endpoints devolvem os campos com os nomes e tipos que as telas esperam.
 
 ## A regra que rege o schema
 
-`src/api/localClient.js` é **pass-through**: `Entity.create(data)` manda o objeto
-do React direto para a API, sem renomear nada. Logo **os nomes das colunas têm
-que ser exatamente os campos que os componentes React usam**.
+As tabelas e colunas estão em **português**; as telas React trabalham em
+**inglês**. Quem faz a ponte é `backend/src/mapeamento.js` — o único arquivo
+que conhece os dois vocabulários.
+
+Isso é necessário porque `src/api/localClient.js` é **pass-through**:
+`Entity.create(data)` manda o objeto do React direto para a API, sem renomear
+nada. Então toda consulta sai do banco com apelido em inglês (`db.buscar`) e
+toda escrita é traduzida antes do SQL (`db.insert`, `db.atualizar`).
+
+**Ao renomear uma coluna, mude em dois lugares: `goeco_database.sql` e
+`mapeamento.js`.** Esquecer o segundo faz o campo chegar `undefined` na tela,
+sem erro nenhum no backend.
+
+Nunca escreva `SELECT *` nas rotas — devolveria os nomes em português e a tela
+quebraria. Use `db.buscar(tabela, ...)`.
 
 Antes de mexer numa coluna, confira o que o frontend grava e lê:
 
