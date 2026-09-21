@@ -31,17 +31,62 @@ const STATS = [
 
 export default function HeroSection() {
   const ref = useRef(null);
+  const videoRef = useRef(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const y = useTransform(scrollYProgress, [0, 1], ["0%", "30%"]);
   const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
 
+  // Scrubbing: avança/retrocede o vídeo conforme o scroll
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    video.load();
+
+    const applyProgress = (progress) => {
+      if (video.readyState >= 1 && video.duration) {
+        video.currentTime = progress * video.duration;
+      }
+    };
+
+    // Aplica o frame atual assim que os metadados carregarem
+    const onMeta = () => applyProgress(scrollYProgress.get());
+    video.addEventListener("loadedmetadata", onMeta);
+
+    const unsub = scrollYProgress.on("change", applyProgress);
+
+    return () => {
+      video.removeEventListener("loadedmetadata", onMeta);
+      unsub();
+    };
+  }, [scrollYProgress]);
+
   return (
-    <section ref={ref} className="relative overflow-hidden min-h-screen flex flex-col justify-center bg-emerald-50">
+    <section ref={ref} className="relative overflow-hidden min-h-screen flex flex-col justify-center">
+
+      {/* === VIDEO BACKGROUND (scroll-driven scrubbing) === */}
+      <video
+        ref={videoRef}
+        autoPlay
+        muted
+        playsInline
+        preload="auto"
+        className="absolute inset-0 w-full h-full object-cover"
+        style={{ zIndex: 0 }}
+        onLoadedMetadata={(e) => {
+          e.target.pause();
+          e.target.currentTime = 0;
+        }}
+      >
+        <source src="/goeco-bg.mp4" type="video/mp4" />
+      </video>
 
       {/* === ANIMATED BACKGROUND === */}
-      <div className="absolute inset-0 -z-10">
+      <div className="absolute inset-0" style={{ zIndex: 1 }}>
+        {/* Light overlay sobre o vídeo */}
+        <div className="absolute inset-0 bg-white/70" />
         {/* Base gradient */}
-        <div className="absolute inset-0 bg-gradient-to-br from-white via-emerald-50 to-teal-50" />
+        <div className="absolute inset-0 bg-gradient-to-br from-white/60 via-emerald-50/70 to-teal-50/60" />
 
         {/* Mesh blobs */}
         <motion.div style={{ y }} className="absolute inset-0 pointer-events-none">
