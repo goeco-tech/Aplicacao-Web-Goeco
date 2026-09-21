@@ -36,29 +36,22 @@ export default function HeroSection() {
   const y = useTransform(scrollYProgress, [0, 1], ["0%", "30%"]);
   const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
 
-  // Scrubbing: avança/retrocede o vídeo conforme o scroll
+  // Scrubbing: controla currentTime diretamente pelo scroll
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
-    video.load();
+    // Garante que o vídeo nunca toque sozinho
+    video.pause();
 
-    const applyProgress = (progress) => {
+    const unsub = scrollYProgress.on("change", (progress) => {
+      video.pause(); // re-pausa caso browser tente retomar
       if (video.readyState >= 1 && video.duration) {
         video.currentTime = progress * video.duration;
       }
-    };
+    });
 
-    // Aplica o frame atual assim que os metadados carregarem
-    const onMeta = () => applyProgress(scrollYProgress.get());
-    video.addEventListener("loadedmetadata", onMeta);
-
-    const unsub = scrollYProgress.on("change", applyProgress);
-
-    return () => {
-      video.removeEventListener("loadedmetadata", onMeta);
-      unsub();
-    };
+    return unsub;
   }, [scrollYProgress]);
 
   return (
@@ -67,16 +60,11 @@ export default function HeroSection() {
       {/* === VIDEO BACKGROUND (scroll-driven scrubbing) === */}
       <video
         ref={videoRef}
-        autoPlay
         muted
         playsInline
-        preload="auto"
+        preload="metadata"
         className="absolute inset-0 w-full h-full object-cover"
         style={{ zIndex: 0 }}
-        onLoadedMetadata={(e) => {
-          e.target.pause();
-          e.target.currentTime = 0;
-        }}
       >
         <source src="/goeco-bg.mp4" type="video/mp4" />
       </video>
