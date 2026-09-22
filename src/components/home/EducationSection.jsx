@@ -38,7 +38,7 @@ export default function EducationSection() {
   ];
 
   return (
-    <section className="py-20 bg-secondary/30">
+    <section className="py-20 bg-emerald-50/60">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
@@ -46,11 +46,11 @@ export default function EducationSection() {
           viewport={{ once: true }}
           className="text-center mb-12"
         >
-          <span className="text-sm font-medium text-primary uppercase tracking-widest">Educação Ambiental</span>
-          <h2 className="font-space font-bold text-3xl md:text-4xl mt-3">
+          <span className="text-sm font-medium text-emerald-600 uppercase tracking-widest">Educação Ambiental</span>
+          <h2 className="font-space font-bold text-3xl md:text-4xl mt-3 text-slate-900">
             Entenda o lixo eletrônico
           </h2>
-          <p className="mt-4 text-muted-foreground max-w-2xl mx-auto">
+          <p className="mt-4 text-slate-500 max-w-2xl mx-auto">
             Conhecimento é o primeiro passo para a mudança. Saiba como agir de forma responsável.
           </p>
         </motion.div>
@@ -64,7 +64,7 @@ export default function EducationSection() {
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
                 activeTab === tab.id
                   ? "bg-primary text-primary-foreground shadow-sm"
-                  : "bg-card border hover:border-primary/30 text-muted-foreground"
+                  : "bg-white border border-slate-200 hover:border-emerald-300 text-slate-500 hover:text-slate-800"
               }`}
             >
               <tab.icon className="w-4 h-4" />
@@ -82,23 +82,23 @@ export default function EducationSection() {
         >
           {activeTab === "what" && (
             <div className="max-w-3xl mx-auto">
-              <div className="bg-card border rounded-2xl p-8">
-                <h3 className="font-space font-bold text-xl mb-4">O que é lixo eletrônico (e-lixo)?</h3>
-                <p className="text-muted-foreground leading-relaxed mb-4">
-                  Lixo eletrônico, ou <strong className="text-foreground">REEE (Resíduos de Equipamentos Elétricos e Eletrônicos)</strong>, 
-                  são todos os dispositivos que chegaram ao fim de sua vida útil — desde celulares e computadores 
+              <div className="bg-white border border-emerald-100 rounded-2xl p-8 shadow-sm">
+                <h3 className="font-space font-bold text-xl mb-4 text-slate-900">O que é lixo eletrônico (e-lixo)?</h3>
+                <p className="text-slate-600 leading-relaxed mb-4">
+                  Lixo eletrônico, ou <strong className="text-slate-900">REEE (Resíduos de Equipamentos Elétricos e Eletrônicos)</strong>,
+                  são todos os dispositivos que chegaram ao fim de sua vida útil — desde celulares e computadores
                   até eletrodomésticos e baterias.
                 </p>
-                <p className="text-muted-foreground leading-relaxed mb-4">
-                  O Brasil é o <strong className="text-foreground">maior gerador de lixo eletrônico da América Latina</strong>, 
+                <p className="text-slate-600 leading-relaxed mb-4">
+                  O Brasil é o <strong className="text-slate-900">maior gerador de lixo eletrônico da América Latina</strong>,
                   produzindo mais de 2,1 milhões de toneladas por ano. Apenas uma pequena fração é descartada corretamente.
                 </p>
-                <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 mt-4">
-                  <p className="text-sm font-medium text-primary flex items-center gap-2">
+                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 mt-4">
+                  <p className="text-sm font-medium text-emerald-700 flex items-center gap-2">
                     <Zap className="w-4 h-4" />
                     Você sabia?
                   </p>
-                  <p className="text-sm text-muted-foreground mt-1">
+                  <p className="text-sm text-slate-600 mt-1">
                     Reciclar 1 milhão de celulares recupera cerca de 16 toneladas de cobre, 350 kg de prata, 34 kg de ouro e 15 kg de paládio.
                   </p>
                 </div>
@@ -114,11 +114,11 @@ export default function EducationSection() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.1 }}
-                  className="bg-card border border-destructive/20 rounded-2xl p-5 text-center"
+                  className="bg-white border border-red-100 rounded-2xl p-5 text-center shadow-sm"
                 >
                   <div className="text-4xl mb-3">{r.icon}</div>
-                  <h4 className="font-space font-semibold text-sm mb-2">{r.title}</h4>
-                  <p className="text-xs text-muted-foreground">{r.desc}</p>
+                  <h4 className="font-space font-semibold text-sm mb-2 text-slate-900">{r.title}</h4>
+                  <p className="text-xs text-slate-600">{r.desc}</p>
                 </motion.div>
               ))}
             </div>
@@ -126,34 +126,34 @@ export default function EducationSection() {
 
           {activeTab === "can" && (
             <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-              <div className="bg-card border rounded-2xl p-6">
+              <div className="bg-white border border-emerald-100 rounded-2xl p-6 shadow-sm">
                 <div className="flex items-center gap-2 mb-4">
-                  <CheckCircle2 className="w-5 h-5 text-primary" />
-                  <h3 className="font-space font-semibold">Pode descartar nos Ecopontos</h3>
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                  <h3 className="font-space font-semibold text-slate-900">Pode descartar nos Ecopontos</h3>
                 </div>
                 <ul className="space-y-2">
                   {canDiscard.map((item, i) => (
-                    <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <div className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0" />
+                    <li key={i} className="flex items-center gap-2 text-sm text-slate-600">
+                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0" />
                       {item}
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="bg-card border border-destructive/20 rounded-2xl p-6">
+              <div className="bg-white border border-red-100 rounded-2xl p-6 shadow-sm">
                 <div className="flex items-center gap-2 mb-4">
-                  <XCircle className="w-5 h-5 text-destructive" />
-                  <h3 className="font-space font-semibold">Requer descarte especial</h3>
+                  <XCircle className="w-5 h-5 text-red-500" />
+                  <h3 className="font-space font-semibold text-slate-900">Requer descarte especial</h3>
                 </div>
                 <ul className="space-y-2">
                   {cannotDiscard.map((item, i) => (
-                    <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <div className="w-1.5 h-1.5 rounded-full bg-destructive flex-shrink-0" />
+                    <li key={i} className="flex items-center gap-2 text-sm text-slate-600">
+                      <div className="w-1.5 h-1.5 rounded-full bg-red-400 flex-shrink-0" />
                       {item}
                     </li>
                   ))}
                 </ul>
-                <p className="text-xs text-muted-foreground mt-4 border-t pt-3">
+                <p className="text-xs text-slate-500 mt-4 border-t border-slate-100 pt-3">
                   Esses itens possuem pontos de coleta específicos. Consulte a prefeitura da sua cidade.
                 </p>
               </div>
@@ -172,13 +172,13 @@ export default function EducationSection() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.1 }}
-                  className="bg-card border rounded-2xl p-6"
+                  className="bg-white border border-emerald-100 rounded-2xl p-6 shadow-sm"
                 >
                   <div className="text-3xl mb-3">{b.emoji}</div>
-                  <h4 className="font-space font-semibold mb-3">{b.title}</h4>
+                  <h4 className="font-space font-semibold mb-3 text-slate-900">{b.title}</h4>
                   <ul className="space-y-1.5">
                     {b.items.map((item, j) => (
-                      <li key={j} className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <li key={j} className="flex items-center gap-2 text-sm text-slate-600">
                         <CheckCircle2 className="w-3.5 h-3.5 text-primary flex-shrink-0" />
                         {item}
                       </li>

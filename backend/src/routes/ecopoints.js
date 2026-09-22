@@ -5,13 +5,9 @@ const db = require('../db');
 router.get('/', async (req, res) => {
   const limit = Math.min(parseInt(req.query.limit) || 100, 200);
   try {
-    const where = req.query.active !== undefined ? 'WHERE active = ?' : '';
+    const where = req.query.active !== undefined ? 'WHERE ativo = ?' : '';
     const params = req.query.active !== undefined ? [req.query.active === 'true' ? 1 : 0] : [];
-    const rows = await db.query(
-      `SELECT * FROM ecopoints ${where} ORDER BY name ASC LIMIT ${limit}`,
-      params
-    );
-    res.json(rows);
+    res.json(await db.buscar('ecopontos', `${where} ORDER BY nome ASC LIMIT ${limit}`, params));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -20,7 +16,7 @@ router.get('/', async (req, res) => {
 // GET /api/ecopoints/:id
 router.get('/:id', async (req, res) => {
   try {
-    const rows = await db.query('SELECT * FROM ecopoints WHERE id = ?', [req.params.id]);
+    const rows = await db.buscar('ecopontos', 'WHERE id = ?', [req.params.id]);
     if (!rows.length) return res.status(404).json({ error: 'Ecoponto não encontrado' });
     res.json(rows[0]);
   } catch (err) {

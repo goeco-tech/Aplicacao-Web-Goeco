@@ -7,21 +7,21 @@ const benefits = [
   {
     icon: Leaf, title: "Sustentabilidade Real",
     desc: "Cada descarte correto contribui para um planeta mais limpo. Acompanhe seu impacto ambiental em CO₂, água e energia.",
-    gradient: "from-emerald-500 to-teal-500", light: "bg-emerald-50", border: "border-emerald-100",
+    gradient: "from-emerald-500 to-teal-500", light: "bg-emerald-400/10", border: "border-emerald-400/20",
     stat: "25T CO₂", statLabel: "evitados por mês",
     emoji: "🌿",
   },
   {
     icon: Gift, title: "Recompensas Reais",
     desc: "Ganhe pontos, suba de nível e troque por benefícios reais. Sustentabilidade que literalmente recompensa.",
-    gradient: "from-blue-500 to-cyan-400", light: "bg-blue-50", border: "border-blue-100",
+    gradient: "from-blue-500 to-cyan-400", light: "bg-blue-400/10", border: "border-blue-400/20",
     stat: "10K+", statLabel: "pontos distribuídos",
     emoji: "🎁",
   },
   {
     icon: Heart, title: "Comunidade Vibrante",
     desc: "Faça parte de uma rede de pessoas engajadas. Compartilhe conquistas, inspire e seja inspirado todos os dias.",
-    gradient: "from-purple-500 to-pink-500", light: "bg-purple-50", border: "border-purple-100",
+    gradient: "from-purple-500 to-pink-500", light: "bg-purple-400/10", border: "border-purple-400/20",
     stat: "500+", statLabel: "membros ativos",
     emoji: "💜",
   },
@@ -29,9 +29,9 @@ const benefits = [
 
 export default function BenefitsSection() {
   return (
-    <section className="py-24 relative overflow-hidden">
+    <section className="py-24 relative overflow-hidden bg-emerald-50/60">
       {/* Background */}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-background via-emerald-50/30 to-background" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-emerald-50/80 via-white/60 to-teal-50/40" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <motion.div
@@ -44,10 +44,10 @@ export default function BenefitsSection() {
             <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
             Por que participar?
           </div>
-          <h2 className="font-outfit font-bold text-3xl md:text-5xl mb-4">
+          <h2 className="font-outfit font-bold text-3xl md:text-5xl mb-4 text-slate-900">
             Benefícios que <span className="text-gradient">fazem diferença</span>
           </h2>
-          <p className="text-muted-foreground text-lg max-w-xl mx-auto">
+          <p className="text-slate-500 text-lg max-w-xl mx-auto">
             Mais do que reciclar — é uma experiência completa de impacto, recompensa e comunidade.
           </p>
         </motion.div>
@@ -61,7 +61,7 @@ export default function BenefitsSection() {
               viewport={{ once: true }}
               transition={{ delay: i * 0.15, type: "spring", bounce: 0.3 }}
               whileHover={{ y: -10, scale: 1.02 }}
-              className={`relative group bg-white border ${b.border} rounded-3xl p-8 text-center overflow-hidden cursor-default transition-all duration-300 hover:shadow-card-lift`}
+              className={`relative group bg-white border ${b.border} rounded-3xl p-8 text-center overflow-hidden cursor-default transition-all duration-300 shadow-sm hover:shadow-md`}
             >
               {/* Background bloom */}
               <div className={`absolute -top-16 -right-16 w-48 h-48 rounded-full bg-gradient-to-br ${b.gradient} opacity-0 group-hover:opacity-10 transition-opacity duration-500 blur-2xl`} />
@@ -80,8 +80,8 @@ export default function BenefitsSection() {
                 <b.icon className="w-8 h-8 text-white" />
               </div>
 
-              <h3 className="font-outfit font-bold text-xl mb-3">{b.title}</h3>
-              <p className="text-muted-foreground leading-relaxed text-sm mb-6">{b.desc}</p>
+              <h3 className="font-outfit font-bold text-xl mb-3 text-slate-900">{b.title}</h3>
+              <p className="text-slate-500 leading-relaxed text-sm mb-6">{b.desc}</p>
 
               {/* Stat chip */}
               <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full ${b.light} border ${b.border}`}>

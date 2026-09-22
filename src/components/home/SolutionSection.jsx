@@ -53,12 +53,12 @@ const cardVariants = {
 
 export default function SolutionSection() {
   return (
-    <section className="py-24 relative overflow-hidden">
+    <section className="py-24 relative overflow-hidden bg-white">
       {/* Background decoration */}
       <div className="absolute inset-0 -z-10">
         <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-emerald-200 to-transparent" />
         <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-emerald-200 to-transparent" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-emerald-50/50 rounded-full blur-3xl" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-emerald-100/40 rounded-full blur-3xl" />
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
@@ -78,10 +78,10 @@ export default function SolutionSection() {
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             A Solução
           </motion.div>
-          <h2 className="font-outfit font-bold text-3xl md:text-5xl mb-4">
+          <h2 className="font-outfit font-bold text-3xl md:text-5xl mb-4 text-slate-900">
             Como o <span className="text-gradient">GO-ECO</span> funciona
           </h2>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto leading-relaxed">
+          <p className="text-slate-500 text-lg max-w-2xl mx-auto leading-relaxed">
             Uma plataforma completa que torna o descarte de eletrônicos fácil, divertido e recompensador.
           </p>
         </motion.div>
@@ -99,7 +99,7 @@ export default function SolutionSection() {
               key={i}
               variants={cardVariants}
               whileHover={{ y: -8, scale: 1.01 }}
-              className={`group relative bg-white border border-border/60 rounded-3xl p-7 transition-all duration-300 cursor-default overflow-hidden ${f.border} ${f.glow}`}
+              className={`group relative bg-white border border-slate-100 rounded-3xl p-7 transition-all duration-300 cursor-default overflow-hidden shadow-sm hover:shadow-md ${f.glow}`}
             >
               {/* Corner glow */}
               <div className={`absolute -top-10 -right-10 w-32 h-32 rounded-full bg-gradient-to-br ${f.color} opacity-0 group-hover:opacity-10 transition-all duration-500 blur-xl`} />
@@ -111,8 +111,8 @@ export default function SolutionSection() {
                 <span className={`absolute -top-1 -right-1 w-3 h-3 ${f.dot} rounded-full border-2 border-white animate-ping-slow`} />
               </div>
 
-              <h3 className="font-outfit font-bold text-lg mb-2 group-hover:text-primary transition-colors">{f.title}</h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
+              <h3 className="font-outfit font-bold text-lg mb-2 text-slate-900 group-hover:text-emerald-600 transition-colors">{f.title}</h3>
+              <p className="text-sm text-slate-500 leading-relaxed">{f.desc}</p>
 
               {/* Bottom accent line */}
               <div className={`absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r ${f.color} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />

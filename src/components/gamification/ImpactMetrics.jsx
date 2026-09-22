@@ -15,9 +15,9 @@ export default function ImpactMetrics() {
     queryFn: () => base44.entities.EcoPoint.filter({ active: true }),
   });
 
-  const totalWeight = allUsers.reduce((s, u) => s + (u.total_weight_kg || 0), 0);
-  const totalCO2 = allUsers.reduce((s, u) => s + (u.co2_saved_kg || 0), 0);
-  const totalDiscards = allUsers.reduce((s, u) => s + (u.total_discards || 0), 0);
+  const totalWeight = allUsers.reduce((s, u) => s + (Number(u.total_weight_kg) || 0), 0);
+  const totalCO2 = allUsers.reduce((s, u) => s + (Number(u.co2_saved_kg) || 0), 0);
+  const totalDiscards = allUsers.reduce((s, u) => s + (Number(u.total_discards) || 0), 0);
 
   const metrics = [
     { icon: Recycle, label: "Kg Reciclados", value: totalWeight.toFixed(1) + "kg", color: "text-primary", bg: "bg-primary/10" },

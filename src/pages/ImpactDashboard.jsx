@@ -25,10 +25,10 @@ export default function ImpactDashboard() {
     queryFn: () => base44.entities.Post.list("-created_date", 200),
   });
 
-  const totalWeight = allUsers.reduce((s, u) => s + (u.total_weight_kg || 0), 0);
-  const totalCO2 = allUsers.reduce((s, u) => s + (u.co2_saved_kg || 0), 0);
-  const totalDiscards = allUsers.reduce((s, u) => s + (u.total_discards || 0), 0);
-  const totalPoints = allUsers.reduce((s, u) => s + (u.points || 0), 0);
+  const totalWeight = allUsers.reduce((s, u) => s + (Number(u.total_weight_kg) || 0), 0);
+  const totalCO2 = allUsers.reduce((s, u) => s + (Number(u.co2_saved_kg) || 0), 0);
+  const totalDiscards = allUsers.reduce((s, u) => s + (Number(u.total_discards) || 0), 0);
+  const totalPoints = allUsers.reduce((s, u) => s + (Number(u.points) || 0), 0);
 
   // Level distribution
   const levelDist = allUsers.reduce((acc, u) => {
