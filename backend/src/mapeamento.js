@@ -154,22 +154,12 @@ const INVERSO = Object.fromEntries(
   ])
 );
 
-// Colunas BOOLEAN: o MySQL devolve 0/1, mas o React espera true/false.
-const BOOLEANOS = {
-  desafios: ['ativo'],
-  ecopontos: ['ativo'],
-  conversas: ['e_grupo'],
-  notificacoes: ['lida'],
-  produtos: ['verificado', 'alta_procura'],
-  recompensas: ['disponivel'],
-};
-
 // Lista de colunas com apelido em inglês, para usar no lugar de SELECT *.
-// Ex.: "id AS `id`, nome_completo AS `full_name`, ..."
+// Ex.: "id" AS "id", "nome_completo" AS "full_name", ...
 function selecao(tabela, prefixo = '') {
   const p = prefixo ? `${prefixo}.` : '';
   return Object.entries(MAPA[tabela])
-    .map(([pt, en]) => `${p}\`${pt}\` AS \`${en}\``)
+    .map(([pt, en]) => `${p}"${pt}" AS "${en}"`)
     .join(', ');
 }
 
@@ -189,14 +179,4 @@ function paraBanco(tabela, dados) {
   return saida;
 }
 
-// Converte os TINYINT de volta para booleano numa linha já traduzida.
-function ajustarBooleanos(tabela, linha) {
-  if (!linha) return linha;
-  for (const colPt of BOOLEANOS[tabela] || []) {
-    const campo = MAPA[tabela][colPt];
-    if (campo in linha) linha[campo] = !!linha[campo];
-  }
-  return linha;
-}
-
-module.exports = { MAPA, selecao, coluna, paraBanco, ajustarBooleanos };
+module.exports = { MAPA, selecao, coluna, paraBanco };

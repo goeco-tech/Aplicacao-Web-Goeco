@@ -7,7 +7,7 @@ router.get('/', auth, async (req, res) => {
   try {
     res.json(await db.buscar(
       'conversas',
-      'WHERE JSON_CONTAINS(participantes, JSON_QUOTE(?)) ORDER BY data_ultima_mensagem DESC LIMIT 50',
+      'WHERE participantes @> to_jsonb(?::text) ORDER BY data_ultima_mensagem DESC LIMIT 50',
       [req.user.email]
     ));
   } catch (err) {
@@ -26,7 +26,7 @@ router.post('/', auth, async (req, res) => {
       participant_names: JSON.stringify(participant_names || []),
       last_message: last_message || null,
       last_message_date: db.agora(),
-      is_group: is_group ? 1 : 0,
+      is_group: !!is_group,
       group_name: group_name || null,
     }));
   } catch (err) {

@@ -23,8 +23,14 @@ app.use('/api/rewards',       require('./src/routes/rewards'));
 // Health check
 app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date() }));
 
-const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => {
-  console.log(`✅ GO-ECO Backend rodando em http://localhost:${PORT}`);
-  console.log(`📋 Health: http://localhost:${PORT}/api/health`);
-});
+// Na Vercel o app é exportado e atendido por api/index.js; o listen só roda
+// quando o arquivo é executado direto (npm start / npm run dev).
+if (require.main === module) {
+  const PORT = process.env.PORT || 3001;
+  app.listen(PORT, () => {
+    console.log(`✅ GO-ECO Backend rodando em http://localhost:${PORT}`);
+    console.log(`📋 Health: http://localhost:${PORT}/api/health`);
+  });
+}
+
+module.exports = app;
