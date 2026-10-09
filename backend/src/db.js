@@ -1,5 +1,7 @@
 const { Pool, types } = require('pg');
 const { randomUUID } = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const { selecao, paraBanco } = require('./mapeamento');
 
 // O pg devolve NUMERIC como string; o frontend chama .toFixed() em preço,
@@ -31,7 +33,25 @@ function numerar(sql) {
   return sql.replace(/\?/g, () => `$${++n}`);
 }
 
+// Migrações em backend/migracoes são idempotentes (IF NOT EXISTS): rodam uma vez por
+// instância, antes da primeira consulta, para o código novo nunca encontrar o banco antigo.
+let preparado;
+function preparar() {
+  if (!preparado) {
+    const dir = path.join(__dirname, '..', 'migracoes');
+    const arquivos = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort() : [];
+    preparado = (async () => {
+      for (const f of arquivos) await pool.query(fs.readFileSync(path.join(dir, f), 'utf8'));
+    })().catch((err) => {
+      console.error('migração falhou:', err.message);
+      preparado = null; // tenta de novo na próxima chamada
+    });
+  }
+  return preparado;
+}
+
 async function query(sql, params = []) {
+  await preparar();
   const { rows } = await pool.query(numerar(sql), params);
   return rows;
 }
