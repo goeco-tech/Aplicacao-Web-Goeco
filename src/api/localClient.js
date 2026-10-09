@@ -121,8 +121,8 @@ const auth = {
   },
 };
 
-// ── Integrações (Anthropic via backend: POST /api/llm) ────────────────────────
-// A chave da Anthropic fica só no servidor (ANTHROPIC_API_KEY), nunca no navegador.
+// ── Integrações (Gemini via backend: POST /api/llm) ────────────────────────
+// A chave do Gemini fica só no servidor (GEMINI_API_KEY), nunca no navegador.
 
 const FALLBACK_JSON = {
   item_name: 'Item Eletrônico',
