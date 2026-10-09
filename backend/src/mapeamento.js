@@ -19,6 +19,7 @@ const MAPA = {
     url_avatar: 'avatar_url',
     url_banner: 'banner_url',
     tipo_vendedor: 'seller_type',
+    papel: 'role',
     pontos: 'points',
     total_descartes: 'total_discards',
     peso_total_kg: 'total_weight_kg',

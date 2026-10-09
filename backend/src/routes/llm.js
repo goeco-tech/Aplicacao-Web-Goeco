@@ -1,7 +1,8 @@
 const router = require('express').Router();
 const auth = require('../middleware/auth');
+const cfg = require('../config');
+const { perguntar } = require('../gemini');
 
-const MODELO = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 const MAX_PROMPT = 8000;
 
 // Limite simples por usuário (melhor esforço: em serverless cada instância tem
@@ -23,7 +24,8 @@ function dentroDoLimite(chave) {
 }
 
 // POST /api/llm  { prompt } -> { text }
-// A chave fica em GEMINI_API_KEY (sem prefixo VITE_, nunca vai para o navegador).
+// A chave vem da tela de admin (tabela configuracoes) ou de GEMINI_API_KEY.
+// Nunca vai para o navegador.
 router.post('/', auth, async (req, res) => {
   const { prompt } = req.body;
   if (typeof prompt !== 'string' || !prompt.trim())
@@ -31,31 +33,19 @@ router.post('/', auth, async (req, res) => {
   if (prompt.length > MAX_PROMPT)
     return res.status(413).json({ error: 'prompt muito longo' });
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return res.status(503).json({ error: 'Assistente não configurado' });
+  const { chave } = await cfg.chaveGemini();
+  if (!chave) return res.status(503).json({ error: 'Assistente não configurado' });
 
   if (!dentroDoLimite(req.user.id))
     return res.status(429).json({ error: 'Muitas mensagens. Aguarde um minuto.' });
 
   try {
-    const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODELO}:generateContent`,
-      {
-        method: 'POST',
-        headers: { 'x-goog-api-key': apiKey, 'content-type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: 1024 },
-        }),
-      }
-    );
-    const data = await r.json();
+    const r = await perguntar({ chave, modelo: await cfg.modeloGemini(), prompt });
     if (!r.ok) {
-      console.error('Gemini', r.status, data?.error?.message);
+      console.error('Gemini', r.status, r.motivo);
       return res.status(502).json({ error: 'Falha ao consultar o assistente' });
     }
-    const text = (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
-    res.json({ text });
+    res.json({ text: r.text });
   } catch (err) {
     console.error('LLM', err.message);
     res.status(502).json({ error: 'Falha ao consultar o assistente' });

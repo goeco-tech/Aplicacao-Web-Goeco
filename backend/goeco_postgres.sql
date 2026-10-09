@@ -19,6 +19,7 @@ DROP TABLE IF EXISTS conversas CASCADE;
 DROP TABLE IF EXISTS recompensas CASCADE;
 DROP TABLE IF EXISTS ecopontos CASCADE;
 DROP TABLE IF EXISTS desafios CASCADE;
+DROP TABLE IF EXISTS configuracoes CASCADE;
 DROP TABLE IF EXISTS usuarios CASCADE;
 
 -- Mantém data_atualizacao em dia (no MySQL era ON UPDATE CURRENT_TIMESTAMP).
@@ -39,6 +40,7 @@ CREATE TABLE usuarios (
   url_avatar       TEXT,
   url_banner       TEXT,
   tipo_vendedor    TEXT   NOT NULL DEFAULT 'Pessoa Física',
+  papel            TEXT   NOT NULL DEFAULT 'usuario',
   pontos           INT           NOT NULL DEFAULT 0,
   total_descartes  INT           NOT NULL DEFAULT 0,
   peso_total_kg    DECIMAL(10,2) NOT NULL DEFAULT 0,
@@ -428,6 +430,14 @@ UNION ALL SELECT 'seguidores',   COUNT(*) FROM seguidores
 UNION ALL SELECT 'conversas',    COUNT(*) FROM conversas
 UNION ALL SELECT 'mensagens',    COUNT(*) FROM mensagens
 UNION ALL SELECT 'notificacoes', COUNT(*) FROM notificacoes;
+CREATE TABLE configuracoes (
+  chave            TEXT PRIMARY KEY,
+  valor            TEXT NOT NULL,
+  data_atualizacao TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE configuracoes ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON configuracoes FROM anon, authenticated;
+
 CREATE INDEX idx_publicacoes_autor_data ON publicacoes (email_autor, data_criacao DESC);
 CREATE INDEX idx_publicacoes_data ON publicacoes (data_criacao DESC);
 CREATE INDEX idx_comentarios_publicacao ON comentarios (publicacao_id, data_criacao DESC);

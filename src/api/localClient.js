@@ -121,6 +121,15 @@ const auth = {
   },
 };
 
+// ── Admin (somente usuários com role 'admin'; o backend confere a cada chamada) ──
+
+const admin = {
+  getLLM: () => apiFetch('/api/admin/llm'),
+  saveLLM: (data) => apiFetch('/api/admin/llm', { method: 'PUT', body: JSON.stringify(data) }),
+  removeLLMKey: () => apiFetch('/api/admin/llm', { method: 'DELETE' }),
+  testLLM: () => apiFetch('/api/admin/llm/test', { method: 'POST' }),
+};
+
 // ── Integrações (Gemini via backend: POST /api/llm) ────────────────────────
 // A chave do Gemini fica só no servidor (GEMINI_API_KEY), nunca no navegador.
 
@@ -197,6 +206,7 @@ async function uploadFile({ file }) {
 
 export const base44 = {
   auth,
+  admin,
   entities: Object.fromEntries(
     Object.keys(ENTITY_ROUTES).map((name) => [name, createEntityClient(name)])
   ),
