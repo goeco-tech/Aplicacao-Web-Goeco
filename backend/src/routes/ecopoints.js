@@ -6,7 +6,7 @@ router.get('/', async (req, res) => {
   const limit = Math.min(parseInt(req.query.limit) || 100, 200);
   try {
     const where = req.query.active !== undefined ? 'WHERE ativo = ?' : '';
-    const params = req.query.active !== undefined ? [req.query.active === 'true' ? 1 : 0] : [];
+    const params = req.query.active !== undefined ? [req.query.active === 'true'] : [];
     res.json(await db.buscar('ecopontos', `${where} ORDER BY nome ASC LIMIT ${limit}`, params));
   } catch (err) {
     res.status(500).json({ error: err.message });

@@ -121,57 +121,73 @@ const auth = {
   },
 };
 
-// ── Integrações (Anthropic direto no browser) ─────────────────────────────────
+// ── Admin (somente usuários com role 'admin'; o backend confere a cada chamada) ──
+
+const admin = {
+  getLLM: () => apiFetch('/api/admin/llm'),
+  saveLLM: (data) => apiFetch('/api/admin/llm', { method: 'PUT', body: JSON.stringify(data) }),
+  removeLLMKey: () => apiFetch('/api/admin/llm', { method: 'DELETE' }),
+  testLLM: () => apiFetch('/api/admin/llm/test', { method: 'POST' }),
+};
+
+// ── Integrações (Gemini via backend: POST /api/llm) ────────────────────────
+// A chave do Gemini fica só no servidor (GEMINI_API_KEY), nunca no navegador.
+
+const FALLBACK_JSON = {
+  item_name: 'Item Eletrônico',
+  category: 'Smartphone',
+  risk_level: 'Médio',
+  risk_description:
+    'Contém materiais que podem ser prejudiciais ao meio ambiente se descartados incorretamente.',
+  how_to_discard: [
+    'Procure um ecoponto próximo usando o mapa da plataforma',
+    'Entregue o item ao ponto de coleta credenciado',
+    'Solicite o comprovante de descarte responsável',
+  ],
+  materials: ['Plástico', 'Metal', 'Vidro', 'Lítio'],
+  eco_tip: 'Cada descarte correto faz diferença para o planeta! Juntos somos mais fortes.',
+  can_reuse: false,
+  reuse_suggestion: '',
+};
 
 async function invokeLLM({ prompt, response_json_schema }) {
-  const apiKey = import.meta.env.VITE_ANTHROPIC_API_KEY;
+  let text = '';
+  let motivo = '';
 
-  if (!apiKey) {
-    if (response_json_schema) {
-      return {
-        item_name: 'Item Eletrônico',
-        category: 'Smartphone',
-        risk_level: 'Médio',
-        risk_description:
-          'Contém materiais que podem ser prejudiciais ao meio ambiente se descartados incorretamente.',
-        how_to_discard: [
-          'Procure um ecoponto próximo usando o mapa da plataforma',
-          'Entregue o item ao ponto de coleta credenciado',
-          'Solicite o comprovante de descarte responsável',
-        ],
-        materials: ['Plástico', 'Metal', 'Vidro', 'Lítio'],
-        eco_tip: 'Cada descarte correto faz diferença para o planeta! Juntos somos mais fortes.',
-        can_reuse: false,
-        reuse_suggestion: '',
-      };
-    }
-    return 'Olá! Sou o assistente GO-ECO. Para respostas completas via IA, configure a variável VITE_ANTHROPIC_API_KEY no arquivo .env.local. Posso ajudá-lo com informações sobre reciclagem, ecopontos e o sistema de pontos da plataforma!';
+  try {
+    // fetch direto (não apiFetch): um 401 aqui não deve redirecionar para /login,
+    // porque o chatbot também aparece na tela de login.
+    const token = getToken();
+    const res = await fetch('/api/llm', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ prompt }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) text = data.text || '';
+    else if (res.status === 401) motivo = 'login';
+    else if (res.status === 429) motivo = data.error || 'limite';
+    else motivo = 'indisponivel';
+  } catch {
+    motivo = 'indisponivel';
   }
 
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'content-type': 'application/json',
-      'anthropic-dangerous-direct-browser-client': 'true',
-    },
-    body: JSON.stringify({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 1024,
-      messages: [{ role: 'user', content: prompt }],
-    }),
-  });
-
-  const data = await res.json();
-  const text = data.content?.[0]?.text || '';
+  if (!text) {
+    if (response_json_schema) return FALLBACK_JSON;
+    if (motivo === 'login') return 'Faça login para conversar com o assistente GO-ECO. 🌿';
+    if (motivo && motivo !== 'indisponivel') return motivo;
+    return 'O assistente está indisponível no momento. Tente novamente em instantes. 🌿';
+  }
 
   if (response_json_schema) {
     try {
-      const match = text.match(/\{[\s\S]*\}/);
-      return match ? JSON.parse(match[0]) : {};
+      const match = text.match(/{[sS]*}/);
+      return match ? JSON.parse(match[0]) : FALLBACK_JSON;
     } catch {
-      return {};
+      return FALLBACK_JSON;
     }
   }
   return text;
@@ -190,6 +206,7 @@ async function uploadFile({ file }) {
 
 export const base44 = {
   auth,
+  admin,
   entities: Object.fromEntries(
     Object.keys(ENTITY_ROUTES).map((name) => [name, createEntityClient(name)])
   ),

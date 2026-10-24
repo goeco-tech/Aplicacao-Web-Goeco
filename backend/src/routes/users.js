@@ -19,7 +19,7 @@ router.get('/', async (req, res) => {
 
     const rows = await db.buscar(
       'usuarios',
-      `${where} ORDER BY \`${ordem}\` ${desc ? 'DESC' : 'ASC'} LIMIT ${limit}`,
+      `${where} ORDER BY "${ordem}" ${desc ? 'DESC' : 'ASC'} LIMIT ${limit}`,
       params
     );
     res.json(rows.map(publico));

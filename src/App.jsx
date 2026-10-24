@@ -21,6 +21,7 @@ import EcoAssistant from '@/pages/EcoAssistant';
 import ImpactDashboard from '@/pages/ImpactDashboard';
 import ChatBot from '@/components/ChatBot';
 import Login from '@/pages/Login';
+import Admin from '@/pages/Admin';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isAuthenticated } = useAuth();
@@ -58,6 +59,7 @@ const AuthenticatedApp = () => {
         <Route path="/usuario" element={<PublicProfile />} />
         <Route path="/assistente" element={<EcoAssistant />} />
         <Route path="/impacto" element={<ImpactDashboard />} />
+        <Route path="/admin" element={<Admin />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

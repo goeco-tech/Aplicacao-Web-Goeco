@@ -8,7 +8,7 @@ router.get('/', auth, async (req, res) => {
   const params = [req.user.email];
   if (req.query.read !== undefined) {
     condicoes.push('lida = ?');
-    params.push(req.query.read === 'true' ? 1 : 0);
+    params.push(req.query.read === 'true');
   }
   try {
     res.json(await db.buscar(
@@ -43,7 +43,7 @@ router.post('/', auth, async (req, res) => {
 // Antes de /:id para não ser capturada por ela
 router.put('/read-all', auth, async (req, res) => {
   try {
-    await db.query('UPDATE notificacoes SET lida = 1 WHERE email_usuario = ?', [req.user.email]);
+    await db.query('UPDATE notificacoes SET lida = TRUE WHERE email_usuario = ?', [req.user.email]);
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -54,7 +54,7 @@ router.put('/read-all', auth, async (req, res) => {
 router.put('/:id', auth, async (req, res) => {
   try {
     await db.query('UPDATE notificacoes SET lida = ? WHERE id = ? AND email_usuario = ?', [
-      req.body.read ? 1 : 0, req.params.id, req.user.email,
+      !!req.body.read, req.params.id, req.user.email,
     ]);
     const rows = await db.buscar('notificacoes', 'WHERE id = ?', [req.params.id]);
     res.json(rows[0] || {});

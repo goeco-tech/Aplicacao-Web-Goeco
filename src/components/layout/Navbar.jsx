@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Bell, Menu, X, User, LogOut, Leaf, Zap, Map, MessageSquare, Trophy, ShoppingBag, Users, BarChart3, Home } from "lucide-react";
+import { Bell, Menu, X, User, LogOut, ShieldCheck, Leaf, Zap, Map, MessageSquare, Trophy, ShoppingBag, Users, BarChart3, Home } from "lucide-react";
 import { getLevelInfo } from "@/lib/levels";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -162,6 +162,13 @@ export default function Navbar() {
                         📱 QR Code
                       </Link>
                     </DropdownMenuItem>
+                    {user.role === "admin" && (
+                      <DropdownMenuItem asChild>
+                        <Link to="/admin" className="cursor-pointer rounded-xl flex items-center gap-2">
+                          <ShieldCheck className="w-4 h-4" /> Administração
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       onClick={() => base44.auth.logout()}
