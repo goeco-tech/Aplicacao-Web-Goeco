@@ -28,6 +28,7 @@ export default function EcoAssistant() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
+  const [erro, setErro] = useState("");
   const [activeTab, setActiveTab] = useState("assistant");
 
   const handleAnalyze = async (query) => {
@@ -36,37 +37,19 @@ export default function EcoAssistant() {
     setInput(q);
     setLoading(true);
     setResult(null);
+    setErro("");
 
-    const response = await base44.integrations.Core.InvokeLLM({
-      prompt: `Você é o Assistente de Descarte Sustentável do GO-ECO. O usuário quer descartar: "${q}"
-
-Responda OBRIGATORIAMENTE neste formato JSON exato:
-{
-  "item_name": "nome do item identificado",
-  "category": "categoria (Smartphone/Computador/Bateria/Acessório/Eletrodoméstico/Display/Periférico/Outro)",
-  "risk_level": "Alto/Médio/Baixo",
-  "risk_description": "descrição curta do risco ambiental em 1-2 frases",
-  "how_to_discard": ["passo 1", "passo 2", "passo 3"],
-  "materials": ["material 1", "material 2", "material 3"],
-  "eco_tip": "dica ecológica curta e motivacional",
-  "can_reuse": true/false,
-  "reuse_suggestion": "sugestão de reutilização se aplicável"
-}`,
-      response_json_schema: {
-        type: "object",
-        properties: {
-          item_name: { type: "string" },
-          category: { type: "string" },
-          risk_level: { type: "string" },
-          risk_description: { type: "string" },
-          how_to_discard: { type: "array", items: { type: "string" } },
-          materials: { type: "array", items: { type: "string" } },
-          eco_tip: { type: "string" },
-          can_reuse: { type: "boolean" },
-          reuse_suggestion: { type: "string" },
-        },
-      },
-    });
+    let response;
+    try {
+      response = await base44.integrations.Core.InvokeLLM({
+        modo: "descarte",
+        message: q,
+      });
+    } catch (err) {
+      setErro(err.message || "Não consegui analisar esse item agora. Tente de novo.");
+      setLoading(false);
+      return;
+    }
 
     // Find matching points
     const match = POINT_TABLE.find((p) =>
@@ -157,6 +140,18 @@ Responda OBRIGATORIAMENTE neste formato JSON exato:
                 <Leaf className="w-6 h-6 text-primary animate-pulse" />
               </div>
               <p className="text-muted-foreground text-sm">Analisando item e gerando orientações...</p>
+            </motion.div>
+          )}
+
+          {/* Erro */}
+          {erro && !loading && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex items-start gap-3 text-sm text-destructive bg-destructive/5 border border-destructive/20 px-4 py-3 rounded-xl"
+            >
+              <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+              <span>{erro}</span>
             </motion.div>
           )}
 

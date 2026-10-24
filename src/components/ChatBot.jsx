@@ -19,28 +19,23 @@ export default function ChatBot() {
   const handleSend = async () => {
     if (!input.trim()) return;
     const userMessage = { role: "user", content: input };
+    const historico = messages;
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
     setLoading(true);
 
     try {
       const response = await base44.integrations.Core.InvokeLLM({
-        prompt: `Você é um assistente de suporte da plataforma GO-ECO, um marketplace sustentável de eletrônicos. Responda de forma amigável e útil em português.
-
-Contexto sobre GO-ECO:
-- Plataforma de reciclagem e negociação de eletrônicos usados
-- Usuários ganham ecopontos por descartes e atividades
-- Sistema de gamificação com níveis (Bronze, Prata, Ouro, Platina, Eco Master)
-- Comunidade para compartilhar ações sustentáveis
-- Mapa de pontos de coleta (Ecopontos)
-
-Mensagem do usuário: ${input}
-
-Responda de forma concisa, amigável e com emojis.`,
+        modo: "suporte",
+        message: input,
+        history: historico,
       });
       setMessages((prev) => [...prev, { role: "assistant", content: response }]);
-    } catch {
-      setMessages((prev) => [...prev, { role: "assistant", content: "Desculpe, tive um problema. Tente novamente! 🙏" }]);
+    } catch (err) {
+      setMessages((prev) => [...prev, {
+        role: "assistant",
+        content: err.message || "Desculpe, tive um problema. Tente novamente! 🙏",
+      }]);
     } finally {
       setLoading(false);
     }
