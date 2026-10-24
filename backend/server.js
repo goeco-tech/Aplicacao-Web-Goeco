@@ -19,7 +19,6 @@ app.use('/api/products',      require('./src/routes/products'));
 app.use('/api/challenges',    require('./src/routes/challenges'));
 app.use('/api/ecopoints',     require('./src/routes/ecopoints'));
 app.use('/api/rewards',       require('./src/routes/rewards'));
-app.use('/api/chat',          require('./src/routes/chat'));
 
 // Health check
 app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date() }));
