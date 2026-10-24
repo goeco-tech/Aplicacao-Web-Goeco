@@ -121,60 +121,29 @@ const auth = {
   },
 };
 
-// ── Integrações (Anthropic direto no browser) ─────────────────────────────────
+// ── Integrações ───────────────────────────────────────────────────────────────
 
-async function invokeLLM({ prompt, response_json_schema }) {
-  const apiKey = import.meta.env.VITE_ANTHROPIC_API_KEY;
-
-  if (!apiKey) {
-    if (response_json_schema) {
-      return {
-        item_name: 'Item Eletrônico',
-        category: 'Smartphone',
-        risk_level: 'Médio',
-        risk_description:
-          'Contém materiais que podem ser prejudiciais ao meio ambiente se descartados incorretamente.',
-        how_to_discard: [
-          'Procure um ecoponto próximo usando o mapa da plataforma',
-          'Entregue o item ao ponto de coleta credenciado',
-          'Solicite o comprovante de descarte responsável',
-        ],
-        materials: ['Plástico', 'Metal', 'Vidro', 'Lítio'],
-        eco_tip: 'Cada descarte correto faz diferença para o planeta! Juntos somos mais fortes.',
-        can_reuse: false,
-        reuse_suggestion: '',
-      };
-    }
-    return 'Olá! Sou o assistente GO-ECO. Para respostas completas via IA, configure a variável VITE_ANTHROPIC_API_KEY no arquivo .env.local. Posso ajudá-lo com informações sobre reciclagem, ecopontos e o sistema de pontos da plataforma!';
-  }
-
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+// Conversa com o Gemini através de /api/chat. A chave da API fica no backend:
+// qualquer variável VITE_* é embutida no bundle e fica visível no navegador.
+//
+// `modo` escolhe a persona, que é definida no servidor (backend/src/routes/chat.js):
+//   'suporte'  → resposta em texto, para o ChatBot
+//   'descarte' → resposta em JSON, para o EcoAssistant
+async function invokeLLM({ message, modo = 'suporte', history = [] }) {
+  const { reply } = await apiFetch('/api/chat', {
     method: 'POST',
-    headers: {
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'content-type': 'application/json',
-      'anthropic-dangerous-direct-browser-client': 'true',
-    },
-    body: JSON.stringify({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 1024,
-      messages: [{ role: 'user', content: prompt }],
-    }),
+    body: JSON.stringify({ modo, message, history }),
   });
 
-  const data = await res.json();
-  const text = data.content?.[0]?.text || '';
+  if (modo !== 'descarte') return reply;
 
-  if (response_json_schema) {
-    try {
-      const match = text.match(/\{[\s\S]*\}/);
-      return match ? JSON.parse(match[0]) : {};
-    } catch {
-      return {};
-    }
+  // Com responseMimeType application/json o Gemini devolve JSON puro, mas
+  // uma cerca de markdown ainda aparece de vez em quando.
+  try {
+    return JSON.parse(reply.replace(/^```(?:json)?\s*|\s*```$/g, ''));
+  } catch {
+    throw new Error('O assistente devolveu uma resposta em formato inesperado.');
   }
-  return text;
 }
 
 async function uploadFile({ file }) {
