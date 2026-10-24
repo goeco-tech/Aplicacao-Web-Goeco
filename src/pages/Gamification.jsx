@@ -84,11 +84,11 @@ export default function Gamification() {
                     <p className="text-xs text-muted-foreground">Descartes</p>
                   </div>
                   <div>
-                    <p className="font-space font-bold text-xl text-primary">{(user.total_weight_kg || 0).toFixed(1)}</p>
+                    <p className="font-space font-bold text-xl text-primary">{(Number(user.total_weight_kg) || 0).toFixed(1)}</p>
                     <p className="text-xs text-muted-foreground">Kg reciclados</p>
                   </div>
                   <div>
-                    <p className="font-space font-bold text-xl text-primary">{(user.co2_saved_kg || 0).toFixed(1)}</p>
+                    <p className="font-space font-bold text-xl text-primary">{(Number(user.co2_saved_kg) || 0).toFixed(1)}</p>
                     <p className="text-xs text-muted-foreground">Kg CO₂ evitados</p>
                   </div>
                 </div>

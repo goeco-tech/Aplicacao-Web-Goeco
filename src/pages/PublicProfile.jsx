@@ -105,7 +105,7 @@ export default function PublicProfile() {
               <CardContent className="p-4 flex items-center gap-4">
                 <div className="flex-1">
                   <p className="font-medium text-sm">{p.title}</p>
-                  <p className="text-xs text-muted-foreground">{p.material_type} • R$ {(p.price || 0).toFixed(2)}</p>
+                  <p className="text-xs text-muted-foreground">{p.material_type} • R$ {(Number(p.price) || 0).toFixed(2)}</p>
                 </div>
                 <Badge>{p.status}</Badge>
               </CardContent>

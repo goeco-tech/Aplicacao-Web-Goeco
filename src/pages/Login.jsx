@@ -70,7 +70,7 @@ export default function Login() {
         className="absolute inset-0 w-full h-full object-cover"
         style={{ zIndex: 0 }}
       >
-        <source src="/goeco-bg.mp4" type="video/mp4" />
+        <source src="/login-bg.mp4" type="video/mp4" />
       </video>
 
       {/* Dark overlay sobre o vídeo */}
