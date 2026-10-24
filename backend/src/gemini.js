@@ -35,9 +35,11 @@ function traduzirErro(status, corpo) {
   if (status === 400 && detalhe.includes('API key not valid'))
     return { status: 503, msg: 'A chave da API do Gemini é inválida. Confira GEMINI_API_KEY no .env.' };
   if (status === 403)
-    return { status: 503, msg: 'Chave da API do Gemini ausente ou sem permissão para este modelo.' };
+    // A mensagem da Google aqui é específica e útil (projeto bloqueado, API
+    // desabilitada, chave sem escopo) — repassar é melhor que generalizar.
+    return { status: 503, msg: `Acesso negado pelo Gemini: ${detalhe}` };
   if (status === 404)
-    return { status: 503, msg: `Modelo "${process.env.GEMINI_MODEL || MODELO_PADRAO}" não encontrado. Rode "npm run gemini:modelos" para ver os disponíveis.` };
+    return { status: 503, msg: `Modelo indisponível: ${detalhe}` };
   if (status === 429)
     return { status: 429, msg: 'Limite de uso do Gemini atingido. Tente de novo em alguns instantes.' };
   if (status >= 500)
