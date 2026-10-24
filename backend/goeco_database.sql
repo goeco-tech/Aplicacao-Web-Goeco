@@ -1,5 +1,9 @@
 -- ============================================================
--- GO-ECO — Banco de dados MySQL
+-- GO-ECO — Banco de dados MySQL (VERSÃO ANTIGA)
+--
+-- O backend atual usa PostgreSQL (Supabase) e NÃO lê este arquivo.
+-- O schema em uso é backend/goeco_postgres.sql + backend/migracoes/.
+-- Este script fica só como referência da versão MySQL.
 --
 -- Como executar no MySQL Workbench:
 --   1. File > Open SQL Script... > selecione este arquivo

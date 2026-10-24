@@ -1,19 +1,24 @@
 # GO-ECO — Notas do banco de dados
 
-Registro das decisões e armadilhas encontradas ao montar o backend MySQL.
+Registro das decisões e armadilhas encontradas ao montar o backend.
 Serve para quem for mexer nisso depois (inclusive uma sessão futura de IA,
 que não terá acesso ao histórico desta conversa).
 
 ## Estado atual
 
-- **Banco:** MySQL 8.0.46, schema `goeco`
-- **Script:** `backend/goeco_database.sql` — cria tudo do zero e popula dados de exemplo
-- **Backend:** Express + mysql2 em `backend/`, porta 3001
+- **Banco:** PostgreSQL no Supabase (o backend começou em MySQL; veja o fim deste arquivo)
+- **Script:** `backend/goeco_postgres.sql` — cria tudo do zero e popula dados de exemplo
+  (`node backend/scripts/aplicar-schema.js`; **apaga os dados**)
+- **Migrações:** `backend/migracoes/*.sql` rodam sozinhas na primeira consulta de cada
+  partida a frio (`db.preparar()`). Não há tabela de controle: toda migração precisa ser
+  idempotente e rodar também num Postgres comum, sem os papéis do Supabase
+- **Backend:** Express + pg em `backend/`, porta 3001; na Vercel roda por `api/index.js`
 - **Frontend:** Vite na 5173, faz proxy de `/api/*` para a 3001
 - **Login demo:** `demo@goeco.com` / `123456` (também `ana.silva@` e `bruno.costa@`, mesma senha)
+- **Admin:** não há admin automático. Para promover alguém:
+  `node backend/scripts/promover-admin.js email@exemplo.com` (com `DATABASE_URL` definida)
 
-Validado contra MySQL 8.0.46 real: o script roda duas vezes sem duplicar dados
-e os 11 endpoints devolvem os campos com os nomes e tipos que as telas esperam.
+`backend/goeco_database.sql` é o script da versão MySQL e o backend não o usa mais.
 
 ## A regra que rege o schema
 
@@ -21,14 +26,19 @@ As tabelas e colunas estão em **português**; as telas React trabalham em
 **inglês**. Quem faz a ponte é `backend/src/mapeamento.js` — o único arquivo
 que conhece os dois vocabulários.
 
+Por isso a tabela se chama `usuarios` e a API se chama `users` (entidade `User`
+no frontend): não é um nome desatualizado, é a tradução. O mesmo vale para
+`publicacoes` ↔ `posts`, `conversas` ↔ `conversations` e as demais.
+
 Isso é necessário porque `src/api/localClient.js` é **pass-through**:
 `Entity.create(data)` manda o objeto do React direto para a API, sem renomear
 nada. Então toda consulta sai do banco com apelido em inglês (`db.buscar`) e
 toda escrita é traduzida antes do SQL (`db.insert`, `db.atualizar`).
 
-**Ao renomear uma coluna, mude em dois lugares: `goeco_database.sql` e
-`mapeamento.js`.** Esquecer o segundo faz o campo chegar `undefined` na tela,
-sem erro nenhum no backend.
+**Ao renomear uma coluna, mude em dois lugares: `goeco_postgres.sql` (mais uma
+migração em `migracoes/`, para o banco que já existe) e `mapeamento.js`.**
+Esquecer o segundo faz o campo chegar `undefined` na tela, sem erro nenhum
+no backend.
 
 Nunca escreva `SELECT *` nas rotas — devolveria os nomes em português e a tela
 quebraria. Use `db.buscar(tabela, ...)`.
@@ -49,7 +59,10 @@ não carregava (`lat`/`lng` em vez de `latitude`/`longitude`), o chat aparecia s
 nome (faltava `participant_names`) e o marketplace perdia metade dos campos.
 Foi o tipo de erro que só aparece rodando a tela, não testando a API isolada.
 
-## Armadilhas do MySQL encontradas aqui
+## Histórico: armadilhas da versão MySQL
+
+O que segue vale para `goeco_database.sql` e o backend MySQL antigo. Algumas
+decisões continuam no código atual (ids gerados na aplicação, seeds com id fixo).
 
 **Palavras reservadas.** `read` e `condition` não podem ser nomes de coluna no
 MySQL. Com o banco em português isso deixou de ser problema (`lida`, e o campo
@@ -89,15 +102,16 @@ tratamento de DECIMAL, índices DESC). Teste sempre em MySQL 8.
 ## Como subir o ambiente
 
 ```bash
-# 1. No MySQL Workbench: File > Open SQL Script > backend/goeco_database.sql > Run
-
-# 2. Backend
+# 1. Backend
 cd backend
-cp .env.example .env        # ajuste DB_PASSWORD com a senha do seu MySQL
+cp .env.example .env        # DATABASE_URL do Supabase (pooler, porta 6543) e JWT_SECRET
 npm install
 npm run dev                 # http://localhost:3001/api/health
 
-# 3. Frontend (outro terminal)
+# Banco novo ou vazio? Aplique o schema uma vez (APAGA os dados):
+#   node scripts/aplicar-schema.js
+
+# 2. Frontend (outro terminal)
 npm install
 npm run dev                 # http://localhost:5173
 ```
@@ -106,7 +120,7 @@ npm run dev                 # http://localhost:5173
 
 `/api/auth` (login, register, me) · `users` · `posts` · `comments` · `follows` ·
 `conversations` · `messages` · `notifications` · `products` · `challenges` ·
-`ecopoints` · `rewards`
+`ecopoints` · `rewards` · `llm` (assistente Gemini) · `admin` (só papel admin)
 
 `comments` e `messages` são rotas de topo, não aninhadas em posts/conversations —
 é assim que o `localClient` as chama.

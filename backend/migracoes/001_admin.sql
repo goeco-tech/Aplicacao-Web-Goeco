@@ -13,4 +13,14 @@ CREATE TABLE IF NOT EXISTS configuracoes (
 -- A tabela guarda a chave da IA: ninguém além do backend (role postgres) lê.
 -- RLS ligado sem políticas + sem permissão para os papéis da Data API do Supabase.
 ALTER TABLE configuracoes ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON configuracoes FROM anon, authenticated;
+-- anon e authenticated só existem no Supabase. Num Postgres comum um REVOKE
+-- direto falharia e desfaria o arquivo inteiro (inclusive a coluna papel).
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    REVOKE ALL ON configuracoes FROM anon;
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    REVOKE ALL ON configuracoes FROM authenticated;
+  END IF;
+END $$;
