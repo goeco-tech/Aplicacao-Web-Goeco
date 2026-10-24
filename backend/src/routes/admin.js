@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const { falhaInterna } = require('../erro');
 const auth = require('../middleware/auth');
 const admin = require('../middleware/admin');
 const cfg = require('../config');
@@ -24,25 +25,24 @@ router.get('/llm', async (req, res) => {
   try {
     res.json(await estado());
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
 // PUT /api/admin/llm  { api_key?, model? }
 router.put('/llm', async (req, res) => {
   const { api_key, model } = req.body;
+  // Valida os dois antes de gravar qualquer um: senão uma chave nova com um
+  // modelo inválido era salva e o admin recebia "inválido" achando que nada mudou.
+  const k = api_key !== undefined ? String(api_key).trim() : undefined;
+  const m = model !== undefined ? String(model).trim() : undefined;
+  if (k !== undefined && (k.length < 20 || k.length > 200 || /\s/.test(k)))
+    return res.status(400).json({ error: 'Chave inválida' });
+  if (m !== undefined && !MODELO_VALIDO.test(m))
+    return res.status(400).json({ error: 'Nome de modelo inválido' });
   try {
-    if (api_key !== undefined) {
-      const k = String(api_key).trim();
-      if (k.length < 20 || k.length > 200 || /\s/.test(k))
-        return res.status(400).json({ error: 'Chave inválida' });
-      await cfg.gravar('gemini_api_key', k);
-    }
-    if (model !== undefined) {
-      const m = String(model).trim();
-      if (!MODELO_VALIDO.test(m)) return res.status(400).json({ error: 'Nome de modelo inválido' });
-      await cfg.gravar('gemini_model', m);
-    }
+    if (k !== undefined) await cfg.gravar('gemini_api_key', k);
+    if (m !== undefined) await cfg.gravar('gemini_model', m);
     res.json(await estado());
   } catch (err) {
     console.error('admin/llm PUT', err.message);
@@ -56,7 +56,7 @@ router.delete('/llm', async (req, res) => {
     await cfg.remover('gemini_api_key');
     res.json(await estado());
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 

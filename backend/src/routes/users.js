@@ -1,8 +1,11 @@
 const router = require('express').Router();
+const { falhaInterna } = require('../erro');
 const db = require('../db');
 const { coluna } = require('../mapeamento');
 
-const publico = ({ password_hash, ...resto }) => resto;
+// Rota pública (sem login): nem a senha nem quem é admin saem daqui. O papel
+// do próprio usuário vem por /api/auth/me, que é o que o frontend usa.
+const publico = ({ password_hash, role, ...resto }) => resto;
 const ORDENAVEIS = ['points', 'full_name', 'created_date', 'total_discards'];
 
 // GET /api/users?sort=-points&limit=20&email=x
@@ -24,7 +27,7 @@ router.get('/', async (req, res) => {
     );
     res.json(rows.map(publico));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
@@ -37,7 +40,7 @@ router.get('/:id', async (req, res) => {
     if (!rows.length) return res.status(404).json({ error: 'Usuário não encontrado' });
     res.json(publico(rows[0]));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 

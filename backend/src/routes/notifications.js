@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const { falhaInterna } = require('../erro');
 const db = require('../db');
 const auth = require('../middleware/auth');
 
@@ -17,7 +18,7 @@ router.get('/', auth, async (req, res) => {
       params
     ));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
@@ -36,7 +37,7 @@ router.post('/', auth, async (req, res) => {
       post_id: post_id || null,
     }));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
@@ -46,7 +47,7 @@ router.put('/read-all', auth, async (req, res) => {
     await db.query('UPDATE notificacoes SET lida = TRUE WHERE email_usuario = ?', [req.user.email]);
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
@@ -59,7 +60,7 @@ router.put('/:id', auth, async (req, res) => {
     const rows = await db.buscar('notificacoes', 'WHERE id = ?', [req.params.id]);
     res.json(rows[0] || {});
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 

@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const { falhaInterna } = require('../erro');
 const db = require('../db');
 const auth = require('../middleware/auth');
 
@@ -16,7 +17,7 @@ router.get('/', async (req, res) => {
       params
     ));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
@@ -38,7 +39,7 @@ router.post('/', auth, async (req, res) => {
     );
     res.status(201).json(comentario);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
@@ -57,7 +58,7 @@ router.delete('/:id', auth, async (req, res) => {
     );
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 

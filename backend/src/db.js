@@ -27,6 +27,13 @@ const pool = new Pool(
       }
 );
 
+// O pooler do Supabase derruba conexões ociosas. Sem este ouvinte, o evento
+// 'error' fica sem tratamento e o Node encerra o processo inteiro. O pool já
+// descarta a conexão quebrada sozinho; a próxima consulta abre outra.
+pool.on('error', (err) => {
+  console.error('conexão ociosa com o banco caiu:', err.message);
+});
+
 // Mantém os `?` das rotas e troca por $1, $2... que o Postgres exige.
 function numerar(sql) {
   let n = 0;

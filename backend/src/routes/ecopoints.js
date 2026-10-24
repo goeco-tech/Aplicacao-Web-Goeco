@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const { falhaInterna } = require('../erro');
 const db = require('../db');
 
 // GET /api/ecopoints?active=true&limit=100
@@ -9,7 +10,7 @@ router.get('/', async (req, res) => {
     const params = req.query.active !== undefined ? [req.query.active === 'true'] : [];
     res.json(await db.buscar('ecopontos', `${where} ORDER BY nome ASC LIMIT ${limit}`, params));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
@@ -20,7 +21,7 @@ router.get('/:id', async (req, res) => {
     if (!rows.length) return res.status(404).json({ error: 'Ecoponto não encontrado' });
     res.json(rows[0]);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 

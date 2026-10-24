@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const { falhaInterna } = require('../erro');
 const db = require('../db');
 const auth = require('../middleware/auth');
 
@@ -16,7 +17,7 @@ router.get('/', async (req, res) => {
     const params = author_email ? [author_email] : [];
     res.json(await db.buscar('publicacoes', `${where} ORDER BY data_criacao DESC LIMIT ${limit}`, params));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
@@ -30,7 +31,7 @@ router.post('/', auth, async (req, res) => {
     }
     res.status(201).json(await db.insert('publicacoes', dados));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
@@ -49,7 +50,7 @@ router.put('/:id', auth, async (req, res) => {
     if (!atualizado) return res.status(404).json({ error: 'Publicação não encontrada' });
     res.json(atualizado);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
@@ -61,7 +62,7 @@ router.delete('/:id', auth, async (req, res) => {
     ]);
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 

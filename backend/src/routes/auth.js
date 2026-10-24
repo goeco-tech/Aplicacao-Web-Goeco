@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const { falhaInterna } = require('../erro');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../db');
@@ -30,7 +31,7 @@ router.post('/register', async (req, res) => {
     const user = publico(criado);
     res.status(201).json({ token: sign(user), user });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
@@ -49,7 +50,7 @@ router.post('/login', async (req, res) => {
     const user = publico(achados[0]);
     res.json({ token: sign(user), user });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
@@ -59,7 +60,7 @@ router.get('/me', authMiddleware, async (req, res) => {
     if (!rows.length) return res.status(404).json({ error: 'Usuário não encontrado' });
     res.json(publico(rows[0]));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
@@ -79,7 +80,7 @@ router.put('/me', authMiddleware, async (req, res) => {
     const atualizado = await db.atualizar('usuarios', req.user.id, dados);
     res.json(publico(atualizado));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 

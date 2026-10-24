@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const { falhaInterna } = require('../erro');
 const db = require('../db');
 
 // GET /api/challenges?active=true
@@ -8,7 +9,7 @@ router.get('/', async (req, res) => {
     const params = req.query.active !== undefined ? [req.query.active === 'true'] : [];
     res.json(await db.buscar('desafios', `${where} ORDER BY pontos_recompensa ASC`, params));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 

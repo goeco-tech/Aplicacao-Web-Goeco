@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const { falhaInterna } = require('../erro');
 const db = require('../db');
 const auth = require('../middleware/auth');
 
@@ -17,7 +18,7 @@ router.get('/', async (req, res) => {
     const params = seller_email ? [seller_email] : [];
     res.json(await db.buscar('produtos', `${where} ORDER BY data_criacao DESC LIMIT ${limit}`, params));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
@@ -28,7 +29,7 @@ router.get('/:id', async (req, res) => {
     if (!rows.length) return res.status(404).json({ error: 'Produto não encontrado' });
     res.json(rows[0]);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
@@ -42,7 +43,7 @@ router.post('/', auth, async (req, res) => {
     }
     res.status(201).json(await db.insert('produtos', dados));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
@@ -54,7 +55,7 @@ router.delete('/:id', auth, async (req, res) => {
     ]);
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 

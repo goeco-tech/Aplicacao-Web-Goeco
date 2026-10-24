@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const { falhaInterna } = require('../erro');
 const db = require('../db');
 const auth = require('../middleware/auth');
 
@@ -13,7 +14,7 @@ router.get('/', async (req, res) => {
     const where = condicoes.length ? `WHERE ${condicoes.join(' AND ')}` : '';
     res.json(await db.buscar('seguidores', `${where} ORDER BY data_criacao DESC`, params));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
@@ -29,7 +30,7 @@ router.post('/', auth, async (req, res) => {
 
     res.status(201).json(await db.insert('seguidores', { follower_email, following_email }));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
@@ -39,7 +40,7 @@ router.delete('/:id', auth, async (req, res) => {
     await db.query('DELETE FROM seguidores WHERE id = ?', [req.params.id]);
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    falhaInterna(req, res, err);
   }
 });
 
