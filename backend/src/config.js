@@ -8,15 +8,17 @@ const cache = new Map();
 async function ler(chave) {
   const hit = cache.get(chave);
   if (hit && Date.now() - hit.t < TTL_MS) return hit.v;
-  let v = null;
   try {
     const rows = await db.query('SELECT valor FROM configuracoes WHERE chave = ?', [chave]);
-    v = rows[0]?.valor ?? null;
+    const v = rows[0]?.valor ?? null;
+    cache.set(chave, { v, t: Date.now() });
+    return v;
   } catch {
-    // Tabela ainda não migrada: cai no valor das variáveis de ambiente.
+    // Tabela ainda não migrada ou banco instável: cai na variável de ambiente.
+    // Não guarda em cache — senão uma falha passageira faria o chat dizer
+    // "não configurado" por 30 s mesmo com a chave salva.
+    return null;
   }
-  cache.set(chave, { v, t: Date.now() });
-  return v;
 }
 
 async function gravar(chave, valor) {
@@ -41,8 +43,13 @@ async function chaveGemini() {
   return { chave: null, origem: null };
 }
 
+// gemini-2.5-flash já responde 404 ("no longer available to new users"), e o
+// Google renomeia os modelos com frequência. O alias -latest acompanha a
+// versão atual sem precisar mexer no código.
+const MODELO_PADRAO = 'gemini-flash-lite-latest';
+
 async function modeloGemini() {
-  return (await ler('gemini_model')) || process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  return (await ler('gemini_model')) || process.env.GEMINI_MODEL || MODELO_PADRAO;
 }
 
 module.exports = { gravar, remover, chaveGemini, modeloGemini };

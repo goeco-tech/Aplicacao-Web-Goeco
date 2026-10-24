@@ -133,26 +133,31 @@ const admin = {
 // ── Integrações (Gemini via backend: POST /api/llm) ────────────────────────
 // A chave do Gemini fica só no servidor (GEMINI_API_KEY), nunca no navegador.
 
-const FALLBACK_JSON = {
-  item_name: 'Item Eletrônico',
-  category: 'Smartphone',
-  risk_level: 'Médio',
-  risk_description:
-    'Contém materiais que podem ser prejudiciais ao meio ambiente se descartados incorretamente.',
-  how_to_discard: [
-    'Procure um ecoponto próximo usando o mapa da plataforma',
-    'Entregue o item ao ponto de coleta credenciado',
-    'Solicite o comprovante de descarte responsável',
-  ],
-  materials: ['Plástico', 'Metal', 'Vidro', 'Lítio'],
-  eco_tip: 'Cada descarte correto faz diferença para o planeta! Juntos somos mais fortes.',
-  can_reuse: false,
-  reuse_suggestion: '',
-};
+function mensagemDeFalha(status, data) {
+  if (status === 401) return 'Faça login para conversar com o assistente GO-ECO. 🌿';
+  if (status === 429) return data.error || 'Muitas mensagens. Aguarde um minuto.';
+  return 'O assistente está indisponível no momento. Tente novamente em instantes. 🌿';
+}
 
-async function invokeLLM({ prompt, response_json_schema }) {
-  let text = '';
-  let motivo = '';
+// Com responseMimeType application/json o Gemini devolve JSON puro, mas às
+// vezes ainda o embrulha numa cerca de markdown ou num texto curto.
+function extrairJson(texto) {
+  const limpo = texto.replace(/^```(?:json)?\s*|\s*```$/g, '').trim();
+  try {
+    return JSON.parse(limpo);
+  } catch {
+    const trecho = limpo.match(/\{[\s\S]*\}/);
+    if (!trecho) throw new Error('sem objeto JSON');
+    return JSON.parse(trecho[0]);
+  }
+}
+
+// modo 'suporte' devolve texto (chat); 'descarte' devolve objeto (Assistente).
+// As instruções de cada modo ficam no servidor (backend/src/routes/llm.js).
+async function invokeLLM({ modo = 'suporte', prompt, history }) {
+  const json = modo === 'descarte';
+  let status = 0;
+  let data = {};
 
   try {
     // fetch direto (não apiFetch): um 401 aqui não deve redirecionar para /login,
@@ -164,33 +169,28 @@ async function invokeLLM({ prompt, response_json_schema }) {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ prompt }),
+      body: JSON.stringify({ modo, prompt, history }),
     });
-    const data = await res.json().catch(() => ({}));
-    if (res.ok) text = data.text || '';
-    else if (res.status === 401) motivo = 'login';
-    else if (res.status === 429) motivo = data.error || 'limite';
-    else motivo = 'indisponivel';
+    status = res.status;
+    data = await res.json().catch(() => ({}));
   } catch {
-    motivo = 'indisponivel';
+    status = 0;
   }
 
-  if (!text) {
-    if (response_json_schema) return FALLBACK_JSON;
-    if (motivo === 'login') return 'Faça login para conversar com o assistente GO-ECO. 🌿';
-    if (motivo && motivo !== 'indisponivel') return motivo;
-    return 'O assistente está indisponível no momento. Tente novamente em instantes. 🌿';
-  }
+  const text = status >= 200 && status < 300 ? data.text || '' : '';
 
-  if (response_json_schema) {
+  if (json) {
+    // Falhar de forma visível: devolver um JSON genérico faria o Assistente
+    // mostrar "Smartphone" para qualquer item digitado, como se fosse análise.
+    if (!text) throw new Error(mensagemDeFalha(status, data));
     try {
-      const match = text.match(/{[sS]*}/);
-      return match ? JSON.parse(match[0]) : FALLBACK_JSON;
+      return extrairJson(text);
     } catch {
-      return FALLBACK_JSON;
+      throw new Error('O assistente devolveu uma resposta em formato inesperado. Tente de novo.');
     }
   }
-  return text;
+
+  return text || mensagemDeFalha(status, data);
 }
 
 async function uploadFile({ file }) {

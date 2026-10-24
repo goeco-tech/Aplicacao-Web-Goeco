@@ -3,6 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { MessageCircle, X, Send, Loader, Leaf, Bot } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
+
 export default function ChatBot() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
@@ -17,26 +18,18 @@ export default function ChatBot() {
   }, [messages]);
 
   const handleSend = async () => {
-    if (!input.trim()) return;
+    if (!input.trim() || loading) return;
     const userMessage = { role: "user", content: input };
+    const historico = messages;
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
     setLoading(true);
 
     try {
       const response = await base44.integrations.Core.InvokeLLM({
-        prompt: `Você é um assistente de suporte da plataforma GO-ECO, um marketplace sustentável de eletrônicos. Responda de forma amigável e útil em português.
-
-Contexto sobre GO-ECO:
-- Plataforma de reciclagem e negociação de eletrônicos usados
-- Usuários ganham ecopontos por descartes e atividades
-- Sistema de gamificação com níveis (Bronze, Prata, Ouro, Platina, Eco Master)
-- Comunidade para compartilhar ações sustentáveis
-- Mapa de pontos de coleta (Ecopontos)
-
-Mensagem do usuário: ${input}
-
-Responda de forma concisa, amigável e com emojis.`,
+        modo: "suporte",
+        prompt: input,
+        history: historico,
       });
       setMessages((prev) => [...prev, { role: "assistant", content: response }]);
     } catch {

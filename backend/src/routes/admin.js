@@ -69,7 +69,9 @@ router.post('/llm/test', async (req, res) => {
       chave,
       modelo: await cfg.modeloGemini(),
       prompt: 'Responda apenas com a palavra: ok',
-      maxTokens: 16,
+      // Folga para modelos que gastam tokens raciocinando antes de responder;
+      // com 16, o teste acusava falha mesmo com a chave funcionando.
+      maxTokens: 256,
     });
     if (!r.ok) return res.json({ ok: false, error: r.motivo });
     res.json({ ok: true });
