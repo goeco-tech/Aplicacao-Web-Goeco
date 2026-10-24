@@ -111,6 +111,7 @@ export default function EcoAssistant() {
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleAnalyze()}
                   placeholder="Ex: celular quebrado, notebook antigo, pilhas..."
+                  maxLength={8000}
                   className="flex-1 bg-muted rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 ring-primary/20"
                 />
                 <Button onClick={() => handleAnalyze()} disabled={loading || !input.trim()} className="rounded-xl gap-2">

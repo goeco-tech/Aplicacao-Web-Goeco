@@ -1,4 +1,4 @@
-// API Client - conecta ao backend Node.js/MySQL via REST
+// API Client - conecta ao backend Node.js/PostgreSQL via REST
 // O Vite proxy encaminha /api/* → http://localhost:3001
 
 const TOKEN_KEY = 'goeco_token';
@@ -136,6 +136,8 @@ const admin = {
 function mensagemDeFalha(status, data) {
   if (status === 401) return 'Faça login para conversar com o assistente GO-ECO. 🌿';
   if (status === 429) return data.error || 'Muitas mensagens. Aguarde um minuto.';
+  // Não é falha passageira: tentar de novo dá o mesmo resultado.
+  if (status === 413) return 'Sua mensagem é muito longa. Resuma e envie de novo.';
   return 'O assistente está indisponível no momento. Tente novamente em instantes. 🌿';
 }
 
@@ -150,6 +152,32 @@ function extrairJson(texto) {
     if (!trecho) throw new Error('sem objeto JSON');
     return JSON.parse(trecho[0]);
   }
+}
+
+// O Gemini às vezes devolve JSON fora do combinado: null, lista, objeto
+// vazio, ou um campo que devia ser lista vindo como texto. Sem validar, o
+// Assistente trava, mostra um cartão vazio como se fosse análise, ou a tela
+// inteira quebra ao chamar .map num texto.
+const comoTexto = (v) => (typeof v === 'string' ? v : '');
+const comoLista = (v) => {
+  if (Array.isArray(v)) return v.filter((x) => typeof x === 'string' && x.trim());
+  return typeof v === 'string' && v.trim() ? [v] : [];
+};
+
+function normalizarDescarte(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj) || !comoTexto(obj.item_name).trim())
+    throw new Error('resposta sem análise');
+  return {
+    item_name: obj.item_name.trim(),
+    category: comoTexto(obj.category),
+    risk_level: comoTexto(obj.risk_level),
+    risk_description: comoTexto(obj.risk_description),
+    how_to_discard: comoLista(obj.how_to_discard),
+    materials: comoLista(obj.materials),
+    eco_tip: comoTexto(obj.eco_tip),
+    can_reuse: obj.can_reuse === true,
+    reuse_suggestion: comoTexto(obj.reuse_suggestion),
+  };
 }
 
 // modo 'suporte' devolve texto (chat); 'descarte' devolve objeto (Assistente).
@@ -184,13 +212,17 @@ async function invokeLLM({ modo = 'suporte', prompt, history }) {
     // mostrar "Smartphone" para qualquer item digitado, como se fosse análise.
     if (!text) throw new Error(mensagemDeFalha(status, data));
     try {
-      return extrairJson(text);
+      return normalizarDescarte(extrairJson(text));
     } catch {
       throw new Error('O assistente devolveu uma resposta em formato inesperado. Tente de novo.');
     }
   }
 
-  return text || mensagemDeFalha(status, data);
+  // Na falha, lança em vez de devolver texto: assim quem chama distingue uma
+  // resposta do modelo de um aviso de erro — e o aviso não entra no histórico
+  // da conversa como se fosse fala do Gemini.
+  if (!text) throw new Error(mensagemDeFalha(status, data));
+  return text;
 }
 
 async function uploadFile({ file }) {

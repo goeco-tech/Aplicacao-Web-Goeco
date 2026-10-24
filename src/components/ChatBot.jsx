@@ -20,7 +20,9 @@ export default function ChatBot() {
   const handleSend = async () => {
     if (!input.trim() || loading) return;
     const userMessage = { role: "user", content: input };
-    const historico = messages;
+    // Avisos de erro aparecem na tela, mas não vão para o Gemini: senão ele
+    // leria "o assistente está indisponível" como algo que ele mesmo disse.
+    const historico = messages.filter((m) => !m.erro);
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
     setLoading(true);
@@ -32,8 +34,12 @@ export default function ChatBot() {
         history: historico,
       });
       setMessages((prev) => [...prev, { role: "assistant", content: response }]);
-    } catch {
-      setMessages((prev) => [...prev, { role: "assistant", content: "Desculpe, tive um problema. Tente novamente! 🙏" }]);
+    } catch (err) {
+      setMessages((prev) => [...prev, {
+        role: "assistant",
+        content: err.message || "Desculpe, tive um problema. Tente novamente! 🙏",
+        erro: true,
+      }]);
     } finally {
       setLoading(false);
     }
@@ -96,7 +102,7 @@ export default function ChatBot() {
                     </div>
                   )}
                   <div
-                    className={`max-w-[75%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed ${
+                    className={`max-w-[75%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap break-words ${
                       msg.role === "user"
                         ? "bg-gradient-to-br from-primary to-accent text-white rounded-br-sm shadow-sm"
                         : "bg-white border border-border/50 text-foreground rounded-bl-sm shadow-sm"
@@ -136,6 +142,7 @@ export default function ChatBot() {
                 onChange={(e) => setInput(e.target.value)}
                 onKeyPress={(e) => e.key === "Enter" && handleSend()}
                 placeholder="Pergunte algo..."
+                maxLength={8000}
                 className="flex-1 bg-muted/60 border border-border/40 rounded-2xl px-3.5 py-2 text-sm outline-none focus:ring-2 ring-primary/20 focus:border-primary/40 transition-all"
               />
               <motion.button

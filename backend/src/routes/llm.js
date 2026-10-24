@@ -15,6 +15,7 @@ const MAX_TURNO = 4000;
 const MODOS = {
   suporte: {
     json: false,
+    historico: true,
     instrucao: `Você é um assistente de suporte da plataforma GO-ECO, um marketplace sustentável de eletrônicos. Responda de forma amigável e útil em português.
 
 Contexto sobre GO-ECO:
@@ -24,12 +25,15 @@ Contexto sobre GO-ECO:
 - Comunidade para compartilhar ações sustentáveis
 - Mapa de pontos de coleta (Ecopontos)
 
-Responda de forma concisa, amigável e com emojis.
+Responda de forma concisa, amigável e com emojis. Escreva em texto simples, sem Markdown: nada de asteriscos, # ou marcadores de lista — o chat mostra o texto como está.
 
 Nunca invente dados concretos, como endereço de ecoponto, pontuação de um usuário ou preço de produto: oriente a pessoa a conferir na aba correspondente. Se a pergunta fugir de reciclagem, meio ambiente ou da plataforma, diga com gentileza que você só ajuda com esses assuntos.`,
   },
   descarte: {
     json: true,
+    // Análise avulsa de um item: histórico não serve e só abriria espaço
+    // para o cliente injetar falas falsas do modelo.
+    historico: false,
     instrucao: `Você é o Assistente de Descarte Sustentável do GO-ECO. O usuário informa um item que quer descartar.
 
 Responda OBRIGATORIAMENTE neste formato JSON exato:
@@ -102,7 +106,7 @@ router.post('/', auth, async (req, res) => {
       chave,
       modelo: await cfg.modeloGemini(),
       prompt,
-      historico,
+      historico: preset.historico ? historico : [],
       instrucao: preset.instrucao,
       json: preset.json,
     });
