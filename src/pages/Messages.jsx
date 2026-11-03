@@ -223,7 +223,9 @@ export default function Messages() {
               <div ref={messagesEndRef} />
             </div>
 
-            <form onSubmit={handleSend} className="p-4 border-t bg-card flex gap-2">
+            {/* pr-24: espaço para o botão flutuante do assistente (canto inferior
+                direito), que senão ficaria em cima do campo e do botão de enviar */}
+            <form onSubmit={handleSend} className="p-4 pr-24 border-t bg-card flex gap-2">
               <Input
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value)}
