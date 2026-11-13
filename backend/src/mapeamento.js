@@ -149,6 +149,10 @@ const MAPA = {
     co2_evitado_kg: 'co2_saved_kg',
     ecoponto_id: 'eco_point_id',
     nome_ecoponto: 'eco_point_name',
+    status: 'status',
+    codigo: 'code',
+    data_confirmacao: 'confirmed_date',
+    confirmado_por: 'confirmed_by',
     data_criacao: 'created_date',
   },
 

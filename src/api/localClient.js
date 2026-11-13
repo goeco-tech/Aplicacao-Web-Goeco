@@ -135,8 +135,12 @@ const admin = {
 const discards = {
   catalog: () => apiFetch('/api/discards/catalog'),
   list: (limit) => apiFetch(`/api/discards${limit ? `?limit=${limit}` : ''}`),
-  // { item_code, quantity, eco_point_id? } → { discard, user }
+  // { item_code, quantity, eco_point_id? } → { discard } (nasce 'pendente', com `code` para o QR)
   create: (data) => apiFetch('/api/discards', { method: 'POST', body: JSON.stringify(data) }),
+  cancel: (id) => apiFetch(`/api/discards/${id}`, { method: 'DELETE' }),
+  // Somente admin: conferir e confirmar o código lido do QR no ecoponto.
+  lookup: (code) => apiFetch(`/api/discards/lookup/${encodeURIComponent(code)}`),
+  confirm: (code) => apiFetch('/api/discards/confirm', { method: 'POST', body: JSON.stringify({ code }) }),
 };
 
 // ── Integrações (Gemini via backend: POST /api/llm) ────────────────────────

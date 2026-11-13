@@ -24,6 +24,7 @@ import ChatBot from '@/components/ChatBot';
 import Login from '@/pages/Login';
 import Admin from '@/pages/Admin';
 import Descarte from '@/pages/Descarte';
+import ConfirmarDescarte from '@/pages/ConfirmarDescarte';
 
 // Liga o tema Aurora (src/aurora.css) em toda rota menos /login, que mantém o
 // visual original. A classe vai no <html> porque os portais do Radix (menus,
@@ -68,6 +69,7 @@ const AuthenticatedApp = () => {
         <Route path="/negociacao/:id" element={<ProductDetail />} />
         <Route path="/mapa" element={<MapPage />} />
         <Route path="/descarte" element={<Descarte />} />
+        <Route path="/confirmar" element={<ConfirmarDescarte />} />
         <Route path="/mensagens" element={<Messages />} />
         <Route path="/qrcode" element={<QRCodePage />} />
         <Route path="/perfil" element={<Profile />} />

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,15 +12,23 @@ import {
 import {
   Recycle, MapPin, QrCode, AlertTriangle, CheckCircle2, Loader2, Trophy, Leaf, Scale, Plus,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import QrDescarte from "@/components/descarte/QrDescarte";
 import { getLevelInfo } from "@/lib/levels";
 import { motion, AnimatePresence } from "framer-motion";
 
 const PASSOS = [
   "Separe o equipamento e apague seus dados pessoais",
-  "Leve até um ecoponto (veja no Mapa)",
-  "Registre aqui o que você descartou",
-  "Seus pontos e seu impacto são atualizados na hora",
+  "Registre aqui o que vai descartar: será gerado um QR Code",
+  "Leve o item a um ecoponto e mostre o QR Code ao responsável",
+  "Após a confirmação, seus pontos e seu impacto são atualizados",
 ];
+
+const STATUS = {
+  pendente: { texto: "Aguardando confirmação", classe: "bg-yellow-100 text-yellow-700" },
+  confirmado: { texto: "Confirmado", classe: "bg-primary/10 text-primary" },
+  expirado: { texto: "Expirado", classe: "bg-muted text-muted-foreground" },
+};
 
 const EVITAR = [
   "Jogar eletrônicos no lixo comum",
@@ -40,7 +48,7 @@ export default function Descarte() {
   const [ecoponto, setEcoponto] = useState(SEM_ECOPONTO);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
-  const [resultado, setResultado] = useState(null);
+  const [qrAberto, setQrAberto] = useState(null); // descarte pendente cujo QR está na tela
 
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => base44.auth.me() });
   const { data: catalogo = [] } = useQuery({ queryKey: ["descarte-catalogo"], queryFn: () => base44.discards.catalog() });
@@ -48,32 +56,53 @@ export default function Descarte() {
     queryKey: ["ecopoints-ativos"],
     queryFn: () => base44.entities.EcoPoint.filter({ active: true }, null, 100),
   });
-  const { data: historico = [] } = useQuery({ queryKey: ["descartes"], queryFn: () => base44.discards.list(10) });
+  const { data: historico = [] } = useQuery({
+    queryKey: ["descartes"],
+    queryFn: () => base44.discards.list(10),
+    // Enquanto houver descarte aguardando, confere se o ecoponto já confirmou.
+    refetchInterval: (query) => (query.state.data?.some((d) => d.status === "pendente") ? 10000 : false),
+  });
 
   const item = catalogo.find((c) => c.code === itemCode);
   const qtd = Number(quantidade);
   const qtdValida = Number.isInteger(qtd) && qtd >= 1 && qtd <= 20;
   const previa = item && qtdValida ? item.points * qtd : 0;
   const nivel = getLevelInfo(me?.points || 0);
+  const pontosPendentes = historico.filter((d) => d.status === "pendente").reduce((s, d) => s + d.points, 0);
+
+  const atualizarTotais = () => {
+    queryClient.invalidateQueries({ queryKey: ["me"] });
+    // Navbar, ranking e painéis de impacto leem os totais do usuário
+    queryClient.invalidateQueries({ queryKey: ["users"] });
+    window.dispatchEvent(new Event("goeco:user-updated"));
+  };
+
+  // Quando um descarte pendente vira confirmado (pelo admin, em outro aparelho),
+  // atualiza pontos e totais sem o usuário precisar recarregar a página.
+  const confirmadosAntes = useRef(null);
+  useEffect(() => {
+    const n = historico.filter((d) => d.status === "confirmado").length;
+    if (confirmadosAntes.current !== null && n > confirmadosAntes.current) {
+      atualizarTotais();
+      setQrAberto((aberto) => (aberto && historico.find((d) => d.id === aberto.id)?.status !== "pendente" ? null : aberto));
+    }
+    confirmadosAntes.current = n;
+  }, [historico]);
 
   const registrar = async (e) => {
     e.preventDefault();
     if (!item || !qtdValida || enviando) return;
     setEnviando(true);
     setErro("");
-    setResultado(null);
+    setQrAberto(null);
     try {
-      const { discard, user } = await base44.discards.create({
+      const { discard } = await base44.discards.create({
         item_code: item.code,
         quantity: qtd,
         eco_point_id: ecoponto === SEM_ECOPONTO ? undefined : ecoponto,
       });
-      setResultado(discard);
-      queryClient.setQueryData(["me"], user);
+      setQrAberto(discard);
       queryClient.invalidateQueries({ queryKey: ["descartes"] });
-      // Navbar, ranking e painéis de impacto leem os totais do usuário
-      queryClient.invalidateQueries({ queryKey: ["users"] });
-      window.dispatchEvent(new Event("goeco:user-updated"));
       setItemCode("");
       setQuantidade("1");
       setEcoponto(SEM_ECOPONTO);
@@ -81,6 +110,16 @@ export default function Descarte() {
       setErro(err.message || "Não foi possível registrar o descarte. Tente novamente.");
     } finally {
       setEnviando(false);
+    }
+  };
+
+  const cancelar = async (d) => {
+    try {
+      await base44.discards.cancel(d.id);
+      if (qrAberto?.id === d.id) setQrAberto(null);
+      queryClient.invalidateQueries({ queryKey: ["descartes"] });
+    } catch (err) {
+      setErro(err.message || "Não foi possível cancelar o descarte.");
     }
   };
 
@@ -108,7 +147,10 @@ export default function Descarte() {
       {me && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { icon: Trophy, rotulo: "Pontos", valor: `${me.points || 0}`, extra: `${nivel.badge} ${nivel.name}` },
+            {
+              icon: Trophy, rotulo: "Pontos", valor: `${me.points || 0}`,
+              extra: pontosPendentes > 0 ? `+${pontosPendentes} aguardando confirmação` : `${nivel.badge} ${nivel.name}`,
+            },
             { icon: Recycle, rotulo: "Descartes", valor: `${me.total_discards || 0}` },
             { icon: Scale, rotulo: "Peso (kg)", valor: (Number(me.total_weight_kg) || 0).toFixed(1) },
             { icon: Leaf, rotulo: "CO₂ evitado (kg)", valor: (Number(me.co2_saved_kg) || 0).toFixed(1) },
@@ -130,7 +172,9 @@ export default function Descarte() {
         <Card className="lg:col-span-3">
           <CardContent className="p-6">
             <h2 className="font-space font-semibold text-xl mb-1">Registrar descarte</h2>
-            <p className="text-xs text-muted-foreground mb-5">Informe o que você entregou. Os pontos são calculados automaticamente.</p>
+            <p className="text-xs text-muted-foreground mb-5">
+              Informe o que vai descartar. Você recebe um QR Code para mostrar no ecoponto, e os pontos entram quando o descarte for confirmado.
+            </p>
 
             <form onSubmit={registrar} className="space-y-4">
               <div className="space-y-1.5">
@@ -177,7 +221,7 @@ export default function Descarte() {
 
               {previa > 0 && (
                 <div className="flex items-center justify-between rounded-xl bg-primary/10 px-4 py-3">
-                  <span className="text-sm text-muted-foreground">Você vai ganhar</span>
+                  <span className="text-sm text-muted-foreground">Você ganha após a confirmação</span>
                   <span className="font-space font-bold text-primary text-lg">+{previa} pts</span>
                 </div>
               )}
@@ -190,26 +234,30 @@ export default function Descarte() {
 
               <Button type="submit" className="w-full rounded-xl gap-2" disabled={!item || !qtdValida || enviando}>
                 {enviando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                {enviando ? "Registrando..." : "Registrar descarte"}
+                {enviando ? "Registrando..." : "Gerar QR Code do descarte"}
               </Button>
             </form>
 
             <AnimatePresence>
-              {resultado && (
+              {qrAberto && (
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  className="mt-5 flex items-start gap-3 rounded-xl border border-primary/30 bg-primary/10 p-4"
+                  className="mt-5 rounded-xl border border-primary/30 bg-primary/5 p-5 text-center"
                 >
-                  <CheckCircle2 className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
-                  <div className="text-sm">
-                    <p className="font-semibold">Descarte registrado!</p>
-                    <p className="text-muted-foreground">
-                      {resultado.quantity}x {resultado.item}: +{resultado.points} pontos,{" "}
-                      {resultado.weight_kg} kg e {resultado.co2_saved_kg} kg de CO₂ evitados.
-                    </p>
-                  </div>
+                  <p className="font-semibold text-sm flex items-center justify-center gap-2">
+                    <QrCode className="w-4 h-4 text-primary" /> Mostre este QR Code no ecoponto
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1 mb-4">
+                    {qrAberto.quantity}x {qrAberto.item} · +{qrAberto.points} pontos após a confirmação
+                  </p>
+                  <QrDescarte value={qrAberto.code} />
+                  <p className="font-mono text-sm tracking-wider mt-3">{qrAberto.code}</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Se a câmera não ler, informe este código ao responsável. Válido por 7 dias.
+                  </p>
+                  <Button variant="ghost" size="sm" className="mt-3" onClick={() => setQrAberto(null)}>Fechar</Button>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -224,17 +272,33 @@ export default function Descarte() {
               <p className="text-sm text-muted-foreground">Você ainda não registrou nenhum descarte.</p>
             ) : (
               <div className="space-y-3">
-                {historico.map((d) => (
-                  <div key={d.id} className="flex items-start justify-between gap-3 border-b last:border-0 pb-3 last:pb-0">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium truncate">{d.quantity}x {d.item}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {formatarData(d.created_date)}{d.eco_point_name ? ` · ${d.eco_point_name}` : ""}
-                      </p>
+                {historico.map((d) => {
+                  const st = STATUS[d.status] || STATUS.pendente;
+                  return (
+                    <div key={d.id} className="border-b last:border-0 pb-3 last:pb-0">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium truncate">{d.quantity}x {d.item}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {formatarData(d.created_date)}{d.eco_point_name ? ` · ${d.eco_point_name}` : ""}
+                          </p>
+                        </div>
+                        <span className={`font-space font-bold text-sm flex-shrink-0 ${d.status === "confirmado" ? "text-primary" : "text-muted-foreground"}`}>
+                          +{d.points}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between mt-2">
+                        <Badge className={`${st.classe} text-xs`}>{st.texto}</Badge>
+                        {d.status === "pendente" && (
+                          <div className="flex gap-1">
+                            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setQrAberto(d)}>Ver QR</Button>
+                            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-destructive" onClick={() => cancelar(d)}>Cancelar</Button>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <span className="font-space font-bold text-primary text-sm flex-shrink-0">+{d.points}</span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </CardContent>
