@@ -11,7 +11,9 @@ const SESSAO_MIN = 5; // sem atividade por tanto tempo, a sessão expira
 // `ecopontoDoDispositivo`: se informado, só aceita sessões desse ecoponto.
 // `quem`: quem confirmou (ex.: "lixeira:<id>", "simulador:<email>", "usuario:<email>").
 // → { ok: true, discardId, ... } | { ok: false, status, error }
-async function registrarItem({ sessaoId, email, entrada, qtd, quem, ecopontoDoDispositivo = null }) {
+// `codigo`: identificador ÚNICO do descarte. Se já existir, o cadastro é recusado (409):
+// é assim que uma mesma foto identificada não vale duas vezes.
+async function registrarItem({ sessaoId, email, entrada, qtd, quem, ecopontoDoDispositivo = null, codigo = null }) {
   const pontos = entrada.points * qtd;
   const peso = Math.round(entrada.weight_kg * qtd * 100) / 100;
   const co2 = Math.round(entrada.co2 * qtd * 100) / 100;
@@ -44,14 +46,19 @@ async function registrarItem({ sessaoId, email, entrada, qtd, quem, ecopontoDoDi
     if (ecopontoDoDispositivo && sessao.ecoponto_id !== ecopontoDoDispositivo)
       return await recusar(403, 'Esta sessão pertence a outra lixeira');
 
-    await client.query(
-      `INSERT INTO descartes
-         (id, email_usuario, codigo_item, item, categoria, quantidade, peso_kg, pontos, co2_evitado_kg,
-          ecoponto_id, nome_ecoponto, status, codigo, qtd_reconhecida, data_confirmacao, confirmado_por, sessao_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'confirmado',$12,$6,NOW(),$13,$14)`,
-      [id, sessao.email_usuario, entrada.code, entrada.item, entrada.category, qtd, peso, pontos, co2,
-        sessao.ecoponto_id, sessao.ecoponto_nome, `SES-${id}`, quem, sessao.id]
-    );
+    try {
+      await client.query(
+        `INSERT INTO descartes
+           (id, email_usuario, codigo_item, item, categoria, quantidade, peso_kg, pontos, co2_evitado_kg,
+            ecoponto_id, nome_ecoponto, status, codigo, qtd_reconhecida, data_confirmacao, confirmado_por, sessao_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'confirmado',$12,$6,NOW(),$13,$14)`,
+        [id, sessao.email_usuario, entrada.code, entrada.item, entrada.category, qtd, peso, pontos, co2,
+          sessao.ecoponto_id, sessao.ecoponto_nome, codigo || `SES-${id}`, quem, sessao.id]
+      );
+    } catch (err) {
+      if (err.code === '23505') return await recusar(409, 'Esta foto já foi cadastrada. Mostre o item à câmera de novo.');
+      throw err;
+    }
     await aplicarConfirmacao(client, { email_usuario: sessao.email_usuario, pontos, quantidade: qtd, peso_kg: peso, co2_evitado_kg: co2, item: entrada.item }, db.randomUUID);
     await client.query(
       `UPDATE sessoes_lixeira SET data_expiracao = NOW() + INTERVAL '${SESSAO_MIN} minutes' WHERE id = $1`,

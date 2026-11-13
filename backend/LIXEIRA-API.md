@@ -36,8 +36,12 @@ vez; no banco fica só o hash. Gerar outra desativa a anterior. Grave a chave no
 - `POST /api/discards/bin-connect` com `{ "token" }` (o token ou o link inteiro do QR). `410` expirado, `409` já usado,
   `400` inválido, `404` lixeira inexistente.
 - `POST /api/discards/bin-session/identify` com `{ "image": "data:image/jpeg;base64,..." }`. Só com sessão ativa (`410`
-  caso contrário, sem gastar o Gemini). Não registra nada.
-- `POST /api/discards/bin-session/item` com `{ "item_code", "quantity" }` cadastra o descarte na conta conectada.
+  caso contrário, sem gastar o Gemini). Não registra nada. Quando o item é aceito, a resposta traz
+  `identification_token`, `quantity` e `max_quantity` (quantas unidades o Gemini contou na foto).
+- `POST /api/discards/bin-session/item` com `{ "identification_token", "quantity" }` cadastra o descarte na conta
+  conectada. **O item não vem do navegador**: vem da identificação assinada. Ela é da própria conta (`403` se for de
+  outra), vale 5 min (`410`), não aceita quantidade acima da contada (`400`) e a mesma foto só vale uma vez (`409`).
+  Sem identificação válida, nada é cadastrado (`400`).
 - `GET /api/discards/bin-session` acompanha a sessão e os itens; `POST /api/discards/bin-session/end` desconecta.
 
 `item_code`: `pilha`, `carregador`, `celular`, `tablet`, `notebook`, `desktop`, `monitor`, `tv`, `impressora`, `console`.

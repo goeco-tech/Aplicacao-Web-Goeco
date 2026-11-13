@@ -184,6 +184,7 @@ export default function ConectarLixeira() {
     try {
       const r = await base44.discards.binIdentify(imagem);
       setAnalise(r);
+      setQuantidade(String(r.quantity || 1)); // começa pela quantidade que a câmera contou
       setFase("resultado");
     } catch (e) {
       if (/não está conectado/i.test(e.message)) return sessaoPerdida(e.message);
@@ -192,15 +193,18 @@ export default function ConectarLixeira() {
     }
   };
 
+  // A quantidade não passa do que a câmera contou na foto (o servidor confere de novo).
+  const maxQtd = analise?.max_quantity || 1;
   const qtd = Number(quantidade);
-  const qtdValida = Number.isInteger(qtd) && qtd >= 1 && qtd <= 20;
+  const qtdValida = Number.isInteger(qtd) && qtd >= 1 && qtd <= maxQtd;
 
   const confirmar = async () => {
-    if (!analise?.item_code || !qtdValida || registrando) return;
+    if (!analise?.identification_token || !qtdValida || registrando) return;
     setRegistrando(true);
     setErro("");
     try {
-      const r = await base44.discards.binItem({ item_code: analise.item_code, quantity: qtd });
+      // O item vem da identificação assinada pelo servidor, não do navegador.
+      const r = await base44.discards.binItem({ identification_token: analise.identification_token, quantity: qtd });
       setUltimo(r);
       setFase("registrado");
       queryClient.invalidateQueries({ queryKey: ["bin-session"] });
@@ -379,7 +383,7 @@ export default function ConectarLixeira() {
                   </div>
                 </div>
 
-                {!analise.accepted ? (
+                {!analise.accepted || !analise.identification_token ? (
                   <p className="flex items-start gap-2 text-sm text-yellow-600">
                     <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
                     {analise.is_electronic
@@ -423,11 +427,12 @@ export default function ConectarLixeira() {
                   </div>
                 )}
 
-                {analise.accepted && (
+                {analise.accepted && analise.identification_token && (
                   <div className="space-y-1.5">
                     <Label htmlFor="qtd-item">Quantidade de itens</Label>
-                    <Input id="qtd-item" type="number" inputMode="numeric" min={1} max={20} value={quantidade} onChange={(e) => setQuantidade(e.target.value)} className="w-28" />
-                    {!qtdValida && <p className="text-xs text-destructive">Informe um número inteiro de 1 a 20.</p>}
+                    <Input id="qtd-item" type="number" inputMode="numeric" min={1} max={maxQtd} value={quantidade} onChange={(e) => setQuantidade(e.target.value)} className="w-28" />
+                    <p className="text-xs text-muted-foreground">A câmera contou {maxQtd} {maxQtd === 1 ? "unidade" : "unidades"} na foto.</p>
+                    {!qtdValida && <p className="text-xs text-destructive">Informe um número inteiro de 1 a {maxQtd}.</p>}
                   </div>
                 )}
 
@@ -437,7 +442,7 @@ export default function ConectarLixeira() {
                   <Button variant="outline" className="rounded-xl gap-2" disabled={registrando} onClick={outroItem}>
                     <ArrowLeft className="w-4 h-4" /> Refazer
                   </Button>
-                  {analise.accepted && (
+                  {analise.accepted && analise.identification_token && (
                     <Button className="flex-1 rounded-xl gap-2" disabled={!qtdValida || registrando} onClick={confirmar}>
                       {registrando ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                       Confirmar e cadastrar

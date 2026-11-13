@@ -8,6 +8,7 @@ const admin = require('../middleware/admin');
 const { CATALOGO, MAX_POR_REGISTRO, JANELA_LIXEIRA_MIN, aplicarConfirmacao } = require('../descartes');
 const qrtoken = require('../qrtoken');
 const { identificarImagem } = require('../visao');
+const idtoken = require('../idtoken');
 const { registrarItem, SESSAO_MIN } = require('../sessaoItem');
 
 const MAX_PENDENTES = 5;   // por usuário, para não encher o banco de códigos
@@ -118,7 +119,8 @@ router.post('/bin-session/identify', auth, async (req, res) => {
     );
     if (!ativa.length)
       return res.status(410).json({ error: 'Você não está conectado a uma lixeira. Escaneie o QR Code da lixeira.' });
-    const r = await identificarImagem(req.body.image, `usuario:${req.user.id}`);
+    // Com o e-mail, a resposta leva a identificação assinada que o cadastro exige.
+    const r = await identificarImagem(req.body.image, `usuario:${req.user.id}`, req.user.email);
     if (!r.ok) return res.status(r.status).json({ error: r.error });
     res.json(r.dados);
   } catch (err) {
@@ -126,17 +128,36 @@ router.post('/bin-session/identify', auth, async (req, res) => {
   }
 });
 
-// POST /api/discards/bin-session/item   { item_code, quantity? }
+// POST /api/discards/bin-session/item   { identification_token, quantity? }
 // O usuário confirmou o objeto identificado: cadastra o descarte (já confirmado) na conta
 // conectada à lixeira, soma os pontos e renova a sessão.
+// O item NÃO vem do navegador: vem da identificação assinada que o servidor devolveu junto
+// da análise da foto (tipo, quantidade máxima contada, foto). Ela é da própria conta, expira
+// em 5 min e a mesma foto só vale uma vez. Sem ela, nada é cadastrado.
 router.post('/bin-session/item', auth, async (req, res) => {
-  const entrada = CATALOGO.find((c) => c.code === req.body.item_code);
+  const idf = idtoken.verificar(req.body.identification_token);
+  if (!idf.ok)
+    return res.status(idf.motivo === 'expirado' ? 410 : 400).json({
+      error: idf.motivo === 'expirado'
+        ? 'A identificação expirou. Mostre o item à câmera de novo.'
+        : 'Identifique o objeto pela câmera antes de cadastrar.',
+    });
+  if (idf.email !== req.user.email) return res.status(403).json({ error: 'Esta identificação é de outra conta.' });
+
+  const entrada = CATALOGO.find((c) => c.code === idf.itemCode);
   if (!entrada) return res.status(400).json({ error: 'Tipo de item inválido' });
   const qtd = Number(req.body.quantity ?? 1);
-  if (!Number.isInteger(qtd) || qtd < 1 || qtd > MAX_POR_REGISTRO)
-    return res.status(400).json({ error: `Quantidade deve ser de 1 a ${MAX_POR_REGISTRO}` });
+  const maximo = Math.min(MAX_POR_REGISTRO, idf.maxQtd);
+  if (!Number.isInteger(qtd) || qtd < 1 || qtd > maximo)
+    return res.status(400).json({ error: `A câmera contou no máximo ${maximo} ${maximo === 1 ? 'unidade' : 'unidades'} nesta foto.` });
   try {
-    const r = await registrarItem({ email: req.user.email, entrada, qtd, quem: `usuario:${req.user.email}` });
+    const r = await registrarItem({
+      email: req.user.email,
+      entrada,
+      qtd,
+      quem: `usuario:${req.user.email}`,
+      codigo: `IMG-${idf.hashImagem}`,
+    });
     if (!r.ok) return res.status(r.status).json({ error: r.error });
     res.status(201).json(r.body);
   } catch (err) {
