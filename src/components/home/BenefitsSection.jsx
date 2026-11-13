@@ -2,132 +2,94 @@ import React from "react";
 import { motion } from "framer-motion";
 import { Leaf, Gift, Heart, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { SectionHeader, aoMoverSpot, entrada } from "./parts";
 
 const benefits = [
   {
     icon: Leaf, title: "Sustentabilidade Real",
     desc: "Cada descarte correto contribui para um planeta mais limpo. Acompanhe seu impacto ambiental em CO₂, água e energia.",
-    gradient: "from-emerald-500 to-teal-500", light: "bg-emerald-400/10", border: "border-emerald-400/20",
-    stat: "25T CO₂", statLabel: "evitados por mês",
-    emoji: "🌿",
+    cor: "from-emerald-300 to-teal-500", stat: "25T CO₂", statLabel: "evitados por mês",
   },
   {
     icon: Gift, title: "Recompensas Reais",
     desc: "Ganhe pontos, suba de nível e troque por benefícios reais. Sustentabilidade que literalmente recompensa.",
-    gradient: "from-blue-500 to-cyan-400", light: "bg-blue-400/10", border: "border-blue-400/20",
-    stat: "10K+", statLabel: "pontos distribuídos",
-    emoji: "🎁",
+    cor: "from-sky-300 to-cyan-500", stat: "10K+", statLabel: "pontos distribuídos",
   },
   {
     icon: Heart, title: "Comunidade Vibrante",
     desc: "Faça parte de uma rede de pessoas engajadas. Compartilhe conquistas, inspire e seja inspirado todos os dias.",
-    gradient: "from-purple-500 to-pink-500", light: "bg-purple-400/10", border: "border-purple-400/20",
-    stat: "500+", statLabel: "membros ativos",
-    emoji: "💜",
+    cor: "from-fuchsia-300 to-purple-500", stat: "500+", statLabel: "membros ativos",
   },
 ];
 
 export default function BenefitsSection() {
   return (
-    <section className="py-24 relative overflow-hidden bg-emerald-50/60">
-      {/* Background */}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-emerald-50/80 via-white/60 to-teal-50/40" />
-
+    <section className="relative py-24 md:py-32">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="text-center mb-16"
-        >
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-semibold mb-4 border border-primary/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-            Por que participar?
-          </div>
-          <h2 className="font-outfit font-bold text-3xl md:text-5xl mb-4 text-slate-900">
-            Benefícios que <span className="text-gradient">fazem diferença</span>
-          </h2>
-          <p className="text-slate-500 text-lg max-w-xl mx-auto">
-            Mais do que reciclar — é uma experiência completa de impacto, recompensa e comunidade.
-          </p>
-        </motion.div>
+        <SectionHeader
+          chip="Por que participar?"
+          title={<>Benefícios que <span className="text-gradient">fazem diferença</span></>}
+          subtitle="Mais do que reciclar — é uma experiência completa de impacto, recompensa e comunidade."
+        />
 
-        <div className="grid md:grid-cols-3 gap-7">
+        <div className="grid md:grid-cols-3 gap-5 md:gap-6">
           {benefits.map((b, i) => (
             <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 40 }}
+              key={b.title}
+              initial={{ opacity: 0, y: 50 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.15, type: "spring", bounce: 0.3 }}
-              whileHover={{ y: -10, scale: 1.02 }}
-              className={`relative group bg-white border ${b.border} rounded-3xl p-8 text-center overflow-hidden cursor-default transition-all duration-300 shadow-sm hover:shadow-md`}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ delay: i * 0.12, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+              whileHover={{ y: -10 }}
+              onMouseMove={aoMoverSpot}
+              className="eco-panel eco-spot group p-8 md:p-9"
             >
-              {/* Background bloom */}
-              <div className={`absolute -top-16 -right-16 w-48 h-48 rounded-full bg-gradient-to-br ${b.gradient} opacity-0 group-hover:opacity-10 transition-opacity duration-500 blur-2xl`} />
+              <div className={`absolute -top-24 -right-24 w-64 h-64 rounded-full bg-gradient-to-br ${b.cor} opacity-10 group-hover:opacity-25 blur-3xl transition-opacity duration-700`} />
 
-              {/* Emoji */}
+              <span className="font-outfit font-black text-7xl text-white/[0.06] absolute right-7 top-4 select-none">
+                0{i + 1}
+              </span>
+
               <motion.div
-                animate={{ y: [0, -6, 0], rotate: [0, 5, 0] }}
-                transition={{ duration: 3 + i, repeat: Infinity, delay: i * 0.5 }}
-                className="text-4xl mb-4 inline-block"
+                animate={{ y: [0, -6, 0] }}
+                transition={{ duration: 4 + i, repeat: Infinity, ease: "easeInOut" }}
+                className={`relative w-16 h-16 rounded-[1.3rem] bg-gradient-to-br ${b.cor} flex items-center justify-center mb-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_16px_36px_-14px_rgba(52,211,153,0.7)]`}
               >
-                {b.emoji}
+                <b.icon className="w-8 h-8 text-[#03100c]" strokeWidth={2.2} />
               </motion.div>
 
-              {/* Icon */}
-              <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${b.gradient} flex items-center justify-center mx-auto mb-5 shadow-lg group-hover:scale-110 group-hover:rotate-3 transition-all duration-300`}>
-                <b.icon className="w-8 h-8 text-white" />
+              <h3 className="relative font-outfit font-bold text-2xl mb-3 text-white">{b.title}</h3>
+              <p className="relative text-white/55 leading-relaxed text-sm mb-8">{b.desc}</p>
+
+              <div className="relative flex items-baseline gap-2 pt-6 border-t border-white/10">
+                <span className={`font-outfit font-black text-2xl text-transparent bg-clip-text bg-gradient-to-r ${b.cor}`}>{b.stat}</span>
+                <span className="text-xs text-white/45">{b.statLabel}</span>
               </div>
-
-              <h3 className="font-outfit font-bold text-xl mb-3 text-slate-900">{b.title}</h3>
-              <p className="text-slate-500 leading-relaxed text-sm mb-6">{b.desc}</p>
-
-              {/* Stat chip */}
-              <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full ${b.light} border ${b.border}`}>
-                <span className={`font-outfit font-bold text-transparent bg-clip-text bg-gradient-to-r ${b.gradient}`}>
-                  {b.stat}
-                </span>
-                <span className="text-xs text-muted-foreground">{b.statLabel}</span>
-              </div>
-
-              {/* Bottom accent */}
-              <div className={`absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r ${b.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
             </motion.div>
           ))}
         </div>
 
-        {/* CTA Banner */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          whileInView={{ opacity: 1, scale: 1 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.4 }}
-          className="mt-14 relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 p-10 text-center text-white"
-          style={{ backgroundSize: '200%', animation: 'gradient-shift 6s ease infinite' }}
-        >
-          {/* Grid overlay */}
-          <div className="absolute inset-0 opacity-10"
+        {/* chamada final */}
+        <motion.div {...entrada} className="eco-panel eco-ring mt-10 md:mt-12 p-10 md:p-16 text-center">
+          <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/25 via-teal-500/10 to-cyan-500/25" />
+          <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[620px] h-[320px] bg-emerald-400/30 rounded-full blur-[110px] animate-float-slow" />
+          <div
+            className="absolute inset-0 opacity-[0.08]"
             style={{
-              backgroundImage: 'linear-gradient(rgba(255,255,255,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.4) 1px, transparent 1px)',
-              backgroundSize: '40px 40px',
+              backgroundImage: "linear-gradient(rgba(255,255,255,0.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.6) 1px, transparent 1px)",
+              backgroundSize: "44px 44px",
             }}
           />
-          <div className="relative z-10">
-            <h3 className="font-outfit font-black text-2xl md:text-3xl mb-3">
-              Pronto para fazer parte da mudança? 🌱
+          <div className="relative">
+            <h3 className="font-outfit font-black text-3xl md:text-5xl text-white leading-tight">
+              Pronto para fazer parte<br className="hidden sm:block" /> da <span className="text-gradient">mudança</span>? 🌱
             </h3>
-            <p className="text-emerald-100/80 mb-7 max-w-lg mx-auto">
+            <p className="mt-5 text-white/65 max-w-lg mx-auto">
               Junte-se a milhares de pessoas que já estão transformando o descarte de eletrônicos em impacto positivo.
             </p>
-            <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}>
-              <Link
-                to="/comunidade"
-                className="inline-flex items-center gap-2 px-8 py-4 bg-white text-emerald-700 rounded-2xl font-semibold text-base hover:bg-emerald-50 transition-colors shadow-lg"
-              >
-                Começar Agora <ArrowRight className="w-4 h-4" />
-              </Link>
-            </motion.div>
+            <Link to="/comunidade" className="eco-btn text-base mt-9">
+              Começar agora <ArrowRight className="w-5 h-5" />
+            </Link>
           </div>
         </motion.div>
       </div>

@@ -1,124 +1,98 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Recycle, MapPin, Trophy, Users, Smartphone, Cpu } from "lucide-react";
+import { MapPin, Trophy, Users, Smartphone, Cpu, Sparkles, ArrowUpRight } from "lucide-react";
+import { SectionHeader, aoMoverSpot } from "./parts";
 
+// Grade "bento": os dois primeiros itens ocupam mais espaço.
 const features = [
   {
-    icon: MapPin, title: "Ecopontos Inteligentes",
-    desc: "Pontos de coleta com sensores que monitoram capacidade em tempo real",
-    color: "from-emerald-500 to-teal-500", bg: "bg-emerald-50", border: "hover:border-emerald-300/50",
-    glow: "hover:shadow-glow-green", dot: "bg-emerald-400",
+    icon: MapPin, title: "Ecopontos Inteligentes", to: "/mapa",
+    desc: "Pontos de coleta com sensores que monitoram capacidade em tempo real. Encontre o mais próximo no mapa e saiba se há espaço antes de sair de casa.",
+    cor: "from-emerald-300 to-teal-500", span: "lg:col-span-2 lg:row-span-2", destaque: true,
   },
   {
-    icon: Trophy, title: "Gamificação",
+    icon: Trophy, title: "Gamificação", to: "/gamificacao",
     desc: "Ganhe pontos e recompensas a cada descarte. Suba de nível e conquiste badges!",
-    color: "from-amber-500 to-orange-500", bg: "bg-amber-50", border: "hover:border-amber-300/50",
-    glow: "hover:shadow-glow-amber", dot: "bg-amber-400",
+    cor: "from-amber-300 to-orange-500", span: "lg:col-span-2",
   },
   {
-    icon: Users, title: "Comunidade Ativa",
+    icon: Users, title: "Comunidade Ativa", to: "/comunidade",
     desc: "Conecte-se com pessoas que compartilham do mesmo propósito sustentável",
-    color: "from-blue-500 to-cyan-500", bg: "bg-blue-50", border: "hover:border-blue-300/50",
-    glow: "hover:shadow-glow-blue", dot: "bg-blue-400",
+    cor: "from-sky-300 to-cyan-500", span: "",
   },
   {
-    icon: Recycle, title: "Negociação P2P",
-    desc: "Negocie materiais eletrônicos diretamente com empresas e pessoas",
-    color: "from-purple-500 to-pink-500", bg: "bg-purple-50", border: "hover:border-purple-300/50",
-    glow: "hover:shadow-glow-purple", dot: "bg-purple-400",
+    icon: Sparkles, title: "Assistente com IA", to: "/assistente",
+    desc: "Diga qual é o item e receba a orientação de descarte, os riscos e os pontos",
+    cor: "from-fuchsia-300 to-purple-500", span: "",
   },
   {
-    icon: Smartphone, title: "QR Code Pessoal",
+    icon: Smartphone, title: "QR Code Pessoal", to: "/qrcode",
     desc: "Escaneie nos ecopontos e receba seus pontos automaticamente no app",
-    color: "from-rose-500 to-red-500", bg: "bg-rose-50", border: "hover:border-rose-300/50",
-    glow: "", dot: "bg-rose-400",
+    cor: "from-rose-300 to-red-500", span: "lg:col-span-2",
   },
   {
-    icon: Cpu, title: "Sensores IoT",
+    icon: Cpu, title: "Sensores IoT", to: "/impacto",
     desc: "Tecnologia de ponta para monitoramento inteligente dos ecopontos",
-    color: "from-indigo-500 to-blue-600", bg: "bg-indigo-50", border: "hover:border-indigo-300/50",
-    glow: "", dot: "bg-indigo-400",
+    cor: "from-indigo-300 to-blue-500", span: "lg:col-span-2",
   },
 ];
 
-const containerVariants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.1 } },
-};
-
-const cardVariants = {
-  hidden: { opacity: 0, y: 40, scale: 0.95 },
-  show: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", bounce: 0.3 } },
-};
-
 export default function SolutionSection() {
   return (
-    <section className="py-24 relative overflow-hidden bg-white">
-      {/* Background decoration */}
-      <div className="absolute inset-0 -z-10">
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-emerald-200 to-transparent" />
-        <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-emerald-200 to-transparent" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-emerald-100/40 rounded-full blur-3xl" />
-      </div>
-
+    <section className="relative py-24 md:py-32">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="text-center mb-16"
-        >
-          <motion.div
-            initial={{ scale: 0.8, opacity: 0 }}
-            whileInView={{ scale: 1, opacity: 1 }}
-            viewport={{ once: true }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-700 text-sm font-semibold mb-4 border border-emerald-200"
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            A Solução
-          </motion.div>
-          <h2 className="font-outfit font-bold text-3xl md:text-5xl mb-4 text-slate-900">
-            Como o <span className="text-gradient">GO-ECO</span> funciona
-          </h2>
-          <p className="text-slate-500 text-lg max-w-2xl mx-auto leading-relaxed">
-            Uma plataforma completa que torna o descarte de eletrônicos fácil, divertido e recompensador.
-          </p>
-        </motion.div>
+        <SectionHeader
+          chip="A solução"
+          title={<>Como o <span className="text-gradient">GO-ECO</span> funciona</>}
+          subtitle="Uma plataforma completa que torna o descarte de eletrônicos fácil, divertido e recompensador."
+        />
 
-        {/* Feature cards */}
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true }}
-          className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"
-        >
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 lg:auto-rows-[minmax(190px,auto)] gap-4 md:gap-5">
           {features.map((f, i) => (
             <motion.div
-              key={i}
-              variants={cardVariants}
-              whileHover={{ y: -8, scale: 1.01 }}
-              className={`group relative bg-white border border-slate-100 rounded-3xl p-7 transition-all duration-300 cursor-default overflow-hidden shadow-sm hover:shadow-md ${f.glow}`}
+              key={f.title}
+              initial={{ opacity: 0, y: 40, scale: 0.96 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ delay: i * 0.07, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+              className={f.span}
             >
-              {/* Corner glow */}
-              <div className={`absolute -top-10 -right-10 w-32 h-32 rounded-full bg-gradient-to-br ${f.color} opacity-0 group-hover:opacity-10 transition-all duration-500 blur-xl`} />
+              <Link
+                to={f.to}
+                onMouseMove={aoMoverSpot}
+                className={`eco-panel eco-spot group h-full flex flex-col p-7 transition-transform duration-500 hover:-translate-y-1.5 ${f.destaque ? "eco-ring" : ""}`}
+              >
+                <div className={`absolute -bottom-20 -right-20 w-56 h-56 rounded-full bg-gradient-to-br ${f.cor} opacity-[0.12] group-hover:opacity-30 blur-3xl transition-opacity duration-700`} />
 
-              {/* Icon */}
-              <div className={`relative w-14 h-14 rounded-2xl bg-gradient-to-br ${f.color} flex items-center justify-center mb-5 shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-                <f.icon className="w-7 h-7 text-white" />
-                {/* Orbiting dot */}
-                <span className={`absolute -top-1 -right-1 w-3 h-3 ${f.dot} rounded-full border-2 border-white animate-ping-slow`} />
-              </div>
+                <div className="relative flex items-start justify-between">
+                  <div className={`w-[52px] h-[52px] rounded-2xl bg-gradient-to-br ${f.cor} flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] group-hover:scale-110 group-hover:rotate-6 transition-transform duration-500`}>
+                    <f.icon className="w-6 h-6 text-[#03100c]" strokeWidth={2.2} />
+                  </div>
+                  <ArrowUpRight className="w-5 h-5 text-white/25 group-hover:text-emerald-300 group-hover:translate-x-1 group-hover:-translate-y-1 transition-all duration-300" />
+                </div>
 
-              <h3 className="font-outfit font-bold text-lg mb-2 text-slate-900 group-hover:text-emerald-600 transition-colors">{f.title}</h3>
-              <p className="text-sm text-slate-500 leading-relaxed">{f.desc}</p>
+                <div className="relative mt-auto pt-8">
+                  <h3 className={`font-outfit font-bold text-white ${f.destaque ? "text-3xl md:text-4xl" : "text-xl"}`}>{f.title}</h3>
+                  <p className={`mt-2.5 text-white/55 leading-relaxed ${f.destaque ? "text-base max-w-md" : "text-sm"}`}>{f.desc}</p>
+                </div>
 
-              {/* Bottom accent line */}
-              <div className={`absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r ${f.color} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
+                {/* radar decorativo no cartão em destaque */}
+                {f.destaque && (
+                  <div className="absolute right-8 top-8 hidden md:block w-40 h-40 opacity-70 pointer-events-none">
+                    <span className="absolute inset-0 rounded-full border border-emerald-300/25" />
+                    <span className="absolute inset-6 rounded-full border border-emerald-300/20" />
+                    <span className="absolute inset-12 rounded-full border border-emerald-300/20" />
+                    <span className="absolute inset-0 rounded-full animate-spin-slow" style={{ background: "conic-gradient(from 0deg, rgba(52,211,153,0.35), transparent 30%)" }} />
+                    <span className="absolute left-[30%] top-[38%] w-2 h-2 rounded-full bg-emerald-300 animate-ping-slow" />
+                    <span className="absolute left-[64%] top-[60%] w-2 h-2 rounded-full bg-cyan-300 animate-ping-slow delay-1000" />
+                    <span className="absolute left-[55%] top-[22%] w-1.5 h-1.5 rounded-full bg-lime-300 animate-ping-slow delay-2000" />
+                  </div>
+                )}
+              </Link>
             </motion.div>
           ))}
-        </motion.div>
+        </div>
       </div>
     </section>
   );

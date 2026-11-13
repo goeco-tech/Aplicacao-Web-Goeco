@@ -1,20 +1,37 @@
 import React from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
+import { motion, useScroll, useSpring } from "framer-motion";
 import Navbar from "./Navbar";
+import AuroraBackground from "./AuroraBackground";
 
 export default function AppLayout() {
+  const { pathname } = useLocation();
+  const { scrollYProgress } = useScroll();
+  const progresso = useSpring(scrollYProgress, { stiffness: 140, damping: 26, mass: 0.3 });
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background via-background to-emerald-50/30 relative">
-      {/* Subtle animated background */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-gradient-radial from-emerald-100/40 to-transparent rounded-full -translate-y-1/2 translate-x-1/4 blur-3xl" />
-        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-gradient-radial from-blue-100/30 to-transparent rounded-full translate-y-1/3 -translate-x-1/4 blur-3xl" />
-      </div>
+    <div className="min-h-screen relative">
+      <AuroraBackground />
+
+      {/* barra de progresso da rolagem */}
+      <motion.div
+        style={{ scaleX: progresso }}
+        className="fixed top-0 left-0 right-0 h-[3px] origin-left z-[60] bg-gradient-to-r from-emerald-300 via-emerald-400 to-cyan-400 shadow-[0_0_14px_rgba(52,211,153,0.9)]"
+      />
 
       <Navbar />
-      <main>
+
+      {/* A troca de rota refaz a animação de entrada (key = caminho). Sem filter
+          aqui: um filter no <main> viraria o bloco de referência de qualquer
+          elemento position:fixed das páginas. */}
+      <motion.main
+        key={pathname}
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+      >
         <Outlet />
-      </main>
+      </motion.main>
     </div>
   );
 }

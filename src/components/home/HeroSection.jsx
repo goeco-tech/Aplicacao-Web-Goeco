@@ -1,264 +1,186 @@
 import React, { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { ArrowRight, Leaf, Recycle, Zap, TreePine, Cpu, Sparkles } from "lucide-react";
-
-const FLOATING_ICONS = [
-  { icon: Recycle, color: "text-emerald-400", bg: "bg-emerald-400/15", x: "8%",  y: "25%", size: "w-14 h-14", delay: 0,   duration: 5 },
-  { icon: Leaf,    color: "text-teal-400",    bg: "bg-teal-400/15",    x: "88%", y: "20%", size: "w-10 h-10", delay: 1,   duration: 6 },
-  { icon: Zap,     color: "text-amber-400",   bg: "bg-amber-400/15",   x: "80%", y: "70%", size: "w-12 h-12", delay: 0.5, duration: 4.5 },
-  { icon: TreePine,color: "text-green-400",   bg: "bg-green-400/15",   x: "5%",  y: "70%", size: "w-11 h-11", delay: 1.5, duration: 5.5 },
-  { icon: Cpu,     color: "text-blue-400",    bg: "bg-blue-400/15",    x: "50%", y: "8%",  size: "w-9 h-9",   delay: 0.8, duration: 6.5 },
-  { icon: Sparkles,color: "text-purple-400",  bg: "bg-purple-400/15",  x: "92%", y: "50%", size: "w-9 h-9",   delay: 2,   duration: 4 },
-];
-
-const PARTICLES = Array.from({ length: 30 }, (_, i) => ({
-  id: i,
-  size: Math.random() * 5 + 2,
-  x: Math.random() * 100,
-  delay: Math.random() * 6,
-  duration: Math.random() * 8 + 5,
-  opacity: Math.random() * 0.5 + 0.1,
-}));
+import { ArrowRight, MapPin, Recycle, Leaf, Cpu, Trophy, Sparkles, Users, QrCode, BarChart3 } from "lucide-react";
+import { Counter, aoMoverSpot } from "./parts";
 
 const STATS = [
-  { value: "10K+",  label: "Usuários Ativos",  color: "from-emerald-500 to-teal-500",    bg: "bg-emerald-50", icon: "👤" },
-  { value: "50T",   label: "Lixo Reciclado",   color: "from-blue-500 to-cyan-500",       bg: "bg-blue-50",    icon: "♻️" },
-  { value: "200+",  label: "Ecopontos",         color: "from-amber-500 to-orange-500",    bg: "bg-amber-50",   icon: "📍" },
-  { value: "25T",   label: "CO₂ Evitado (kg)", color: "from-purple-500 to-pink-500",     bg: "bg-purple-50",  icon: "🌿" },
+  { to: 10, suffix: "K+", label: "Usuários ativos",  icon: Users,   tom: "from-emerald-300 to-emerald-500" },
+  { to: 50, suffix: "T",  label: "Lixo reciclado",   icon: Recycle, tom: "from-cyan-300 to-sky-500" },
+  { to: 200, suffix: "+", label: "Ecopontos",        icon: MapPin,  tom: "from-lime-300 to-emerald-500" },
+  { to: 25, suffix: "T",  label: "CO₂ evitado",      icon: Leaf,    tom: "from-teal-300 to-cyan-500" },
 ];
+
+const FAIXA = [
+  { icon: MapPin, texto: "Ecopontos inteligentes" },
+  { icon: Trophy, texto: "Gamificação" },
+  { icon: Sparkles, texto: "Assistente com IA" },
+  { icon: Users, texto: "Comunidade" },
+  { icon: QrCode, texto: "QR Code pessoal" },
+  { icon: BarChart3, texto: "Painel de impacto" },
+  { icon: Cpu, texto: "Sensores IoT" },
+  { icon: Recycle, texto: "Economia circular" },
+];
+
+const TITULO = ["Vencer", "com"];
 
 export default function HeroSection() {
   const ref = useRef(null);
   const videoRef = useRef(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const y = useTransform(scrollYProgress, [0, 1], ["0%", "30%"]);
-  const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
+  const subir = useTransform(scrollYProgress, [0, 1], ["0%", "22%"]);
+  const sumir = useTransform(scrollYProgress, [0, 0.75], [1, 0]);
+  const escala = useTransform(scrollYProgress, [0, 1], [1, 1.25]);
 
-  // Scrubbing: controla currentTime diretamente pelo scroll
+  // O vídeo de fundo não toca sozinho: o quadro exibido acompanha a rolagem.
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-
-    // Garante que o vídeo nunca toque sozinho
     video.pause();
-
-    const unsub = scrollYProgress.on("change", (progress) => {
-      video.pause(); // re-pausa caso browser tente retomar
-      if (video.readyState >= 1 && video.duration) {
-        video.currentTime = progress * video.duration;
-      }
+    return scrollYProgress.on("change", (p) => {
+      video.pause();
+      if (video.readyState >= 1 && video.duration) video.currentTime = p * video.duration;
     });
-
-    return unsub;
   }, [scrollYProgress]);
 
   return (
-    <section ref={ref} className="relative overflow-hidden min-h-screen flex flex-col justify-center">
-
-      {/* === VIDEO BACKGROUND (scroll-driven scrubbing) === */}
-      <video
+    <section ref={ref} className="relative overflow-hidden -mt-[76px] pt-[76px] min-h-[100svh] flex flex-col">
+      {/* vídeo guiado pela rolagem, bem apagado, só como textura */}
+      <motion.video
         ref={videoRef}
         muted
         playsInline
         preload="metadata"
-        className="absolute inset-0 w-full h-full object-cover"
-        style={{ zIndex: 0 }}
+        style={{ scale: escala }}
+        className="absolute inset-0 w-full h-full object-cover opacity-25 mix-blend-screen"
       >
         <source src="/goeco-bg.mp4" type="video/mp4" />
-      </video>
+      </motion.video>
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,transparent_10%,#03100c_78%)]" />
+      <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#03100c] to-transparent" />
 
-      {/* === ANIMATED BACKGROUND === */}
-      <div className="absolute inset-0" style={{ zIndex: 1 }}>
-        {/* Light overlay sobre o vídeo */}
-        <div className="absolute inset-0 bg-white/70" />
-        {/* Base gradient */}
-        <div className="absolute inset-0 bg-gradient-to-br from-white/60 via-emerald-50/70 to-teal-50/60" />
+      {/* anéis orbitando atrás do título */}
+      <motion.div style={{ y: subir }} className="absolute inset-0 pointer-events-none">
+        <div className="eco-orbit spin w-[520px] h-[520px] md:w-[760px] md:h-[760px]"><span /></div>
+        <div className="eco-orbit spin-rev w-[340px] h-[340px] md:w-[520px] md:h-[520px]">
+          <span style={{ background: "#22d3ee", boxShadow: "0 0 18px 4px rgba(34,211,238,0.75)" }} />
+        </div>
+        <div className="eco-orbit w-[900px] h-[900px] md:w-[1080px] md:h-[1080px] opacity-50" />
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] h-[420px] rounded-full bg-emerald-400/20 blur-[110px]" />
+      </motion.div>
 
-        {/* Mesh blobs */}
-        <motion.div style={{ y }} className="absolute inset-0 pointer-events-none">
-          <div className="absolute -top-40 -left-40 w-[700px] h-[700px] bg-emerald-200/40 rounded-full blur-[120px] animate-blob" />
-          <div className="absolute top-1/2 right-0 w-[500px] h-[500px] bg-teal-200/30 rounded-full blur-[100px] animate-blob delay-1000" />
-          <div className="absolute bottom-0 left-1/3 w-[600px] h-[600px] bg-cyan-100/40 rounded-full blur-[100px] animate-blob delay-2000" />
-          <div className="absolute top-1/4 left-1/2 w-[400px] h-[400px] bg-emerald-100/30 rounded-full blur-[80px] animate-blob delay-3000" />
-        </motion.div>
-
-        {/* Grid */}
-        <div
-          className="absolute inset-0 opacity-[0.04]"
-          style={{
-            backgroundImage: 'linear-gradient(rgba(16,185,129,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(16,185,129,0.8) 1px, transparent 1px)',
-            backgroundSize: '80px 80px',
-          }}
-        />
-
-        {/* Radial vignette */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_50%,rgba(240,253,250,0.4)_100%)]" />
-
-        {/* Particles */}
-        {PARTICLES.map(p => (
-          <div
-            key={p.id}
-            className="absolute rounded-full bg-emerald-300"
-            style={{
-              width: p.size, height: p.size,
-              left: `${p.x}%`, bottom: '-10px',
-              opacity: p.opacity,
-              animation: `particle-rise ${p.duration}s ${p.delay}s linear infinite`,
-            }}
-          />
-        ))}
-      </div>
-
-      {/* === FLOATING ICONS === */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        {FLOATING_ICONS.map((f, i) => {
-          const Icon = f.icon;
-          return (
-            <motion.div
-              key={i}
-              className={`absolute ${f.size} rounded-2xl ${f.bg} border border-slate-200/60 flex items-center justify-center backdrop-blur-sm`}
-              style={{ left: f.x, top: f.y }}
-              animate={{
-                y: [0, -18, 0],
-                rotate: [0, i % 2 === 0 ? 8 : -8, 0],
-                scale: [1, 1.05, 1],
-              }}
-              transition={{ duration: f.duration, delay: f.delay, repeat: Infinity, ease: "easeInOut" }}
-            >
-              <Icon className={`${f.color} w-1/2 h-1/2`} />
-            </motion.div>
-          );
-        })}
-      </div>
-
-      {/* === MAIN CONTENT === */}
-      <motion.div style={{ opacity }} className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-24 md:py-32 text-center">
-
-        {/* Badge */}
+      {/* conteúdo */}
+      <motion.div
+        style={{ opacity: sumir }}
+        className="relative z-10 flex-1 flex flex-col justify-center max-w-7xl w-full mx-auto px-4 sm:px-6 py-16 md:py-20 text-center"
+      >
         <motion.div
-          initial={{ opacity: 0, y: 20, scale: 0.9 }}
+          initial={{ opacity: 0, y: 16, scale: 0.92 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.6, type: "spring", bounce: 0.4 }}
-          className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-700 text-sm font-medium mb-8"
+          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          className="mb-8"
         >
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          Plataforma de Sustentabilidade Digital
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse delay-500" />
+          <span className="eco-chip">
+            <span className="dot" />
+            Plataforma de sustentabilidade digital
+          </span>
         </motion.div>
 
-        {/* Headline */}
-        <motion.h1
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.15 }}
-          className="font-outfit font-black text-5xl sm:text-7xl md:text-8xl lg:text-9xl tracking-tight mb-6 leading-[0.9]"
-        >
-          <span className="text-slate-900">GO</span>
-          <span
-            className="text-transparent bg-clip-text"
-            style={{
-              backgroundImage: 'linear-gradient(135deg, #34d399, #22c55e, #06b6d4, #3b82f6)',
-              backgroundSize: '300% 300%',
-              animation: 'gradient-shift 4s ease infinite',
-            }}
-          >
-            -ECO
+        <h1 className="font-outfit font-black tracking-[-0.045em] leading-[0.88] text-[15vw] sm:text-[13vw] lg:text-[10.5rem]">
+          <span className="block overflow-hidden pb-[0.08em]">
+            <motion.span
+              initial={{ y: "105%" }}
+              animate={{ y: 0 }}
+              transition={{ duration: 1, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
+              className="block"
+            >
+              <span className="text-white">GO</span>
+              <span className="text-gradient">-ECO</span>
+            </motion.span>
           </span>
-        </motion.h1>
+        </h1>
 
-        {/* Tagline */}
-        <motion.p
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.25 }}
-          className="text-2xl md:text-3xl font-outfit font-light text-slate-700 mb-4"
-        >
-          Vencer com sustentabilidade
-        </motion.p>
+        <p className="mt-6 font-outfit font-light text-2xl md:text-4xl text-white/85 flex flex-wrap justify-center gap-x-3">
+          {TITULO.map((palavra, i) => (
+            <motion.span
+              key={palavra}
+              initial={{ opacity: 0, y: 20, filter: "blur(8px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              transition={{ duration: 0.6, delay: 0.55 + i * 0.1 }}
+            >
+              {palavra}
+            </motion.span>
+          ))}
+          <motion.span
+            initial={{ opacity: 0, y: 20, filter: "blur(8px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            transition={{ duration: 0.6, delay: 0.78 }}
+            className="font-semibold text-gradient"
+          >
+            sustentabilidade
+          </motion.span>
+        </p>
 
         <motion.p
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.35 }}
-          className="text-base md:text-lg text-slate-500 max-w-2xl mx-auto mb-12 leading-relaxed"
+          transition={{ duration: 0.7, delay: 0.9 }}
+          className="mt-6 text-base md:text-lg text-white/55 max-w-2xl mx-auto leading-relaxed"
         >
           Promovemos uma nova cultura de descarte consciente, conectando tecnologia,
           educação ambiental e incentivo social para tornar a sustentabilidade parte do seu dia a dia.
         </motion.p>
 
-        {/* CTAs */}
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.45 }}
-          className="flex flex-col sm:flex-row gap-4 justify-center mb-20"
+          transition={{ duration: 0.7, delay: 1.05 }}
+          className="mt-10 flex flex-col sm:flex-row gap-4 justify-center"
         >
-          <motion.div whileHover={{ scale: 1.05, y: -2 }} whileTap={{ scale: 0.97 }}>
-            <Link
-              to="/comunidade"
-              className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl font-semibold text-base text-white shadow-glow-green transition-all"
-              style={{ background: 'linear-gradient(135deg, #22c55e, #10b981, #06b6d4)', backgroundSize: '200%', animation: 'gradient-shift 4s ease infinite' }}
-            >
-              Começar Agora <ArrowRight className="w-5 h-5" />
-            </Link>
-          </motion.div>
-          <motion.div whileHover={{ scale: 1.05, y: -2 }} whileTap={{ scale: 0.97 }}>
-            <Link
-              to="/mapa"
-              className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl font-semibold text-base text-slate-700 border border-slate-200 bg-white hover:bg-slate-50 transition-all shadow-sm"
-            >
-              📍 Ver Ecopontos
-            </Link>
-          </motion.div>
+          <Link to="/comunidade" className="eco-btn text-base">
+            Começar agora <ArrowRight className="w-5 h-5" />
+          </Link>
+          <Link to="/mapa" className="eco-btn-ghost text-base">
+            <MapPin className="w-5 h-5 text-emerald-300" /> Ver ecopontos
+          </Link>
         </motion.div>
 
-        {/* Stats */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.6 }}
-          className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto"
-        >
+        {/* números */}
+        <div className="mt-16 md:mt-20 grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 max-w-5xl w-full mx-auto">
           {STATS.map((s, i) => (
             <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 20 }}
+              key={s.label}
+              initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.7 + i * 0.08 }}
-              whileHover={{ scale: 1.05, y: -4 }}
-              className="bg-white border border-slate-100 shadow-sm rounded-2xl p-5 text-center group cursor-default hover:shadow-md transition-shadow"
+              transition={{ duration: 0.7, delay: 1.2 + i * 0.09, ease: [0.22, 1, 0.36, 1] }}
+              whileHover={{ y: -6 }}
+              onMouseMove={aoMoverSpot}
+              className="eco-panel eco-spot p-5 md:p-6 text-left"
             >
-              <span className="text-2xl mb-2 block">{s.icon}</span>
-              <p
-                className="font-outfit font-black text-2xl md:text-3xl text-transparent bg-clip-text mb-1"
-                style={{ backgroundImage: `linear-gradient(135deg, ${i % 2 === 0 ? '#34d399, #06b6d4' : '#818cf8, #ec4899'})` }}
-              >
-                {s.value}
+              <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${s.tom} flex items-center justify-center mb-4 shadow-[0_8px_24px_-8px_rgba(52,211,153,0.7)]`}>
+                <s.icon className="w-5 h-5 text-[#03100c]" strokeWidth={2.3} />
+              </div>
+              <p className="font-outfit font-black text-3xl md:text-4xl text-white tabular-nums">
+                <Counter to={s.to} suffix={s.suffix} />
               </p>
-              <p className="text-slate-500 text-xs">{s.label}</p>
+              <p className="text-xs md:text-sm text-white/50 mt-1">{s.label}</p>
             </motion.div>
           ))}
-        </motion.div>
-
-        {/* Scroll indicator */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.5 }}
-          className="mt-16 flex flex-col items-center gap-2 text-slate-400"
-        >
-          <span className="text-xs">Role para explorar</span>
-          <motion.div
-            animate={{ y: [0, 6, 0] }}
-            transition={{ duration: 1.5, repeat: Infinity }}
-            className="w-5 h-8 border border-slate-300 rounded-full flex items-start justify-center pt-1.5"
-          >
-            <div className="w-1.5 h-1.5 rounded-full bg-emerald-400/60" />
-          </motion.div>
-        </motion.div>
+        </div>
       </motion.div>
+
+      {/* faixa rolando */}
+      <div className="relative z-10 border-y border-white/[0.07] bg-white/[0.02] backdrop-blur-sm overflow-hidden py-4">
+        <div className="eco-marquee">
+          {[...FAIXA, ...FAIXA].map((f, i) => (
+            <span key={i} className="flex items-center gap-2.5 px-7 text-sm font-medium text-white/55 whitespace-nowrap">
+              <f.icon className="w-4 h-4 text-emerald-300" />
+              {f.texto}
+              <span className="ml-7 w-1 h-1 rounded-full bg-emerald-400/60" />
+            </span>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

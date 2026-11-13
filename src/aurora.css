@@ -1,0 +1,702 @@
+/* =====================================================================
+   GO-ECO · tema "Aurora"
+   ---------------------------------------------------------------------
+   Tudo aqui vale só dentro de `html.eco-app`. Quem liga essa classe é o
+   <ThemeScope> em App.jsx, em toda rota menos /login — a tela de login
+   continua usando os tokens claros de index.css, sem nenhuma mudança.
+   A classe fica no <html> (e não num wrapper) porque menus, diálogos e
+   toasts do Radix são renderizados em portais direto no <body>.
+   ===================================================================== */
+
+html.eco-app {
+  color-scheme: dark;
+
+  --background: 166 52% 4%;
+  --foreground: 150 30% 95%;
+  --card: 166 38% 7%;
+  --card-foreground: 150 30% 95%;
+  --popover: 166 40% 6%;
+  --popover-foreground: 150 30% 95%;
+
+  --primary: 156 84% 46%;
+  --primary-foreground: 150 100% 97%;
+  --accent: 187 92% 50%;
+  --accent-foreground: 166 70% 5%;
+
+  --secondary: 166 30% 12%;
+  --secondary-foreground: 150 25% 90%;
+  --muted: 166 26% 11%;
+  --muted-foreground: 158 14% 64%;
+  --destructive: 0 78% 60%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 162 24% 16%;
+  --input: 162 24% 19%;
+  --ring: 156 84% 46%;
+
+  --chart-1: 156 84% 46%;
+  --chart-2: 187 92% 50%;
+  --chart-3: 42 96% 58%;
+  --chart-4: 268 88% 72%;
+  --chart-5: 340 85% 66%;
+
+  --radius: 1rem;
+
+  /* superfícies de vidro */
+  --glass: rgba(255, 255, 255, 0.045);
+  --glass-strong: rgba(255, 255, 255, 0.075);
+  --glass-line: rgba(255, 255, 255, 0.09);
+  --glass-line-strong: rgba(255, 255, 255, 0.16);
+  --ink: #03100c;
+}
+
+html.eco-app body {
+  background: var(--ink);
+  color: hsl(var(--foreground));
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+html.eco-app h1,
+html.eco-app h2,
+html.eco-app h3 {
+  letter-spacing: -0.02em;
+}
+
+html.eco-app ::selection {
+  background: hsl(var(--primary) / 0.35);
+  color: #fff;
+}
+
+/* =====================================================================
+   FUNDO ANIMADO
+   ===================================================================== */
+
+.aurora-root {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% -10%, #06241b 0%, transparent 60%),
+    linear-gradient(180deg, #03100c 0%, #020a08 100%);
+}
+
+.aurora-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.55;
+  will-change: transform;
+  mix-blend-mode: screen;
+}
+.aurora-orb.a {
+  width: 46vw; height: 46vw; min-width: 420px; min-height: 420px;
+  left: -12vw; top: -14vw;
+  background: radial-gradient(circle at 30% 30%, #10b981, transparent 65%);
+  animation: aurora-drift-a 26s ease-in-out infinite;
+}
+.aurora-orb.b {
+  width: 40vw; height: 40vw; min-width: 380px; min-height: 380px;
+  right: -10vw; top: 8vh;
+  background: radial-gradient(circle at 60% 40%, #06b6d4, transparent 65%);
+  opacity: 0.4;
+  animation: aurora-drift-b 32s ease-in-out infinite;
+}
+.aurora-orb.c {
+  width: 52vw; height: 52vw; min-width: 460px; min-height: 460px;
+  left: 22vw; bottom: -30vw;
+  background: radial-gradient(circle at 50% 50%, #0d9488, transparent 62%);
+  opacity: 0.42;
+  animation: aurora-drift-c 38s ease-in-out infinite;
+}
+.aurora-orb.d {
+  width: 26vw; height: 26vw; min-width: 260px; min-height: 260px;
+  right: 12vw; bottom: 6vh;
+  background: radial-gradient(circle at 50% 50%, #a3e635, transparent 62%);
+  opacity: 0.16;
+  animation: aurora-drift-a 44s ease-in-out infinite reverse;
+}
+
+@keyframes aurora-drift-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33%      { transform: translate3d(9vw, 6vh, 0) scale(1.12); }
+  66%      { transform: translate3d(-4vw, 12vh, 0) scale(0.94); }
+}
+@keyframes aurora-drift-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  40%      { transform: translate3d(-12vw, 10vh, 0) scale(1.15); }
+  70%      { transform: translate3d(-3vw, -6vh, 0) scale(0.92); }
+}
+@keyframes aurora-drift-c {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translate3d(8vw, -14vh, 0) scale(1.1); }
+}
+
+/* malha fina, apagando nas bordas */
+.aurora-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(110, 231, 183, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(110, 231, 183, 0.07) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 60% at 50% 35%, #000 20%, transparent 78%);
+          mask-image: radial-gradient(ellipse 75% 60% at 50% 35%, #000 20%, transparent 78%);
+  animation: aurora-grid-pan 40s linear infinite;
+}
+@keyframes aurora-grid-pan {
+  from { background-position: 0 0, 0 0; }
+  to   { background-position: 0 64px, 64px 0; }
+}
+
+.aurora-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* luz que acompanha o ponteiro */
+.aurora-cursor {
+  position: absolute;
+  left: 0; top: 0;
+  width: 560px; height: 560px;
+  margin: -280px 0 0 -280px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.13), transparent 62%);
+  transform: translate3d(var(--mx, 50vw), var(--my, 30vh), 0);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+
+.aurora-noise {
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.aurora-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(2, 8, 6, 0.75) 100%);
+}
+
+/* =====================================================================
+   SUPERFÍCIES
+   ===================================================================== */
+
+html.eco-app .bg-card,
+html.eco-app .glass-card,
+html.eco-app .glass {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025)) !important;
+  border-color: var(--glass-line);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+          backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 50px -24px rgba(0, 0, 0, 0.8);
+}
+
+/* cartões do shadcn ganham brilho na borda ao passar o mouse */
+html.eco-app .rounded-xl.border.bg-card {
+  transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+}
+html.eco-app .rounded-xl.border.bg-card:hover {
+  border-color: hsl(var(--primary) / 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 60px -28px rgba(0, 0, 0, 0.9),
+    0 0 0 1px hsl(var(--primary) / 0.08),
+    0 0 40px -12px hsl(var(--primary) / 0.25);
+}
+
+/* menus, diálogos e folhas: vidro mais opaco, para manter a leitura */
+html.eco-app .bg-popover,
+html.eco-app [role="dialog"].bg-background,
+html.eco-app [role="alertdialog"].bg-background {
+  background: rgba(6, 22, 17, 0.92) !important;
+  border-color: var(--glass-line-strong);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+          backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+html.eco-app .bg-muted {
+  background-color: rgba(255, 255, 255, 0.055);
+}
+html.eco-app .bg-secondary {
+  background-color: rgba(255, 255, 255, 0.07);
+}
+
+/* o --accent é um ciano vivo, bom para gradientes e ruim como hover */
+html.eco-app .hover\:bg-accent:hover,
+html.eco-app .focus\:bg-accent:focus,
+html.eco-app [data-highlighted].focus\:bg-accent,
+html.eco-app .data-\[state\=open\]\:bg-accent[data-state="open"] {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: hsl(var(--foreground)) !important;
+}
+
+/* campos de formulário */
+html.eco-app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.eco-app textarea,
+html.eco-app select,
+html.eco-app [role="combobox"] {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: var(--glass-line);
+  color: hsl(var(--foreground));
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+html.eco-app input::placeholder,
+html.eco-app textarea::placeholder {
+  color: hsl(var(--muted-foreground) / 0.75);
+}
+html.eco-app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+html.eco-app textarea:focus {
+  background-color: rgba(255, 255, 255, 0.075);
+  border-color: hsl(var(--primary) / 0.55);
+  box-shadow: 0 0 0 3px hsl(var(--primary) / 0.14);
+  outline: none;
+}
+
+/* elementos primários que não são botão (barras, selos, marcadores) */
+html.eco-app .bg-primary {
+  background-image: linear-gradient(135deg, #34d399, #10b981 45%, #06b6d4);
+}
+html.eco-app .bg-primary\/10 { background-color: hsl(var(--primary) / 0.14); background-image: none; }
+
+/* =====================================================================
+   LIQUID GLASS — todos os botões
+   ---------------------------------------------------------------------
+   O efeito é feito só com backdrop-filter e sombras internas (reflexo
+   no topo, brilho na base, contorno claro). De propósito NÃO usa
+   position, transform nem pseudo-elementos: há botões posicionados com
+   absolute/translate e botões com gradiente próprio no background, e
+   nada disso pode quebrar.
+   Para tirar o efeito de um botão específico, use a classe `no-glass`.
+   ===================================================================== */
+
+html.eco-app button:not(.no-glass):not([role="switch"]):not([role="checkbox"]):not([role="radio"]):not(.underline-offset-4),
+html.eco-app .eco-liquid:not(.underline-offset-4),
+html.eco-app .eco-btn,
+html.eco-app .eco-btn-ghost {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(16px) saturate(190%) brightness(1.08);
+          backdrop-filter: blur(16px) saturate(190%) brightness(1.08);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.55),          /* fio de luz no topo */
+    inset 0 12px 14px -12px rgba(255, 255, 255, 0.32),    /* reflexo superior */
+    inset 0 -10px 14px -10px rgba(255, 255, 255, 0.14),   /* luz refratada na base */
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.06),
+    0 10px 28px -14px rgba(0, 0, 0, 0.75);
+  transition: box-shadow 0.3s ease, filter 0.3s ease, border-color 0.3s ease, background-color 0.3s ease;
+}
+
+/* botões sem cor própria ganham o corpo de vidro */
+html.eco-app button:not([class*="bg-"]):not(.no-glass):not([role="switch"]):not([role="checkbox"]):not([role="radio"]):not(.underline-offset-4):not(.eco-btn),
+html.eco-app .eco-liquid:not([class*="bg-"]):not(.underline-offset-4),
+html.eco-app .eco-btn-ghost {
+  background-color: rgba(255, 255, 255, 0.06);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 48%, rgba(255, 255, 255, 0.05) 100%);
+}
+
+/* primário: vidro tingido de esmeralda */
+html.eco-app button.bg-primary,
+html.eco-app a.bg-primary,
+html.eco-app .eco-btn,
+html.eco-app .btn-gradient {
+  color: #f0fff8;
+  background-color: transparent;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 46%, rgba(255, 255, 255, 0.1) 100%),
+    linear-gradient(135deg, rgba(52, 211, 153, 0.78), rgba(16, 185, 129, 0.6) 50%, rgba(6, 182, 212, 0.66));
+  border-color: rgba(167, 243, 208, 0.45);
+  text-shadow: 0 1px 1px rgba(0, 40, 28, 0.45);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.7),
+    inset 0 12px 14px -12px rgba(255, 255, 255, 0.45),
+    inset 0 -10px 16px -10px rgba(167, 243, 208, 0.4),
+    0 12px 34px -12px rgba(16, 185, 129, 0.85);
+}
+
+html.eco-app button:not(.no-glass):not(:disabled):not(.underline-offset-4):hover,
+html.eco-app .eco-liquid:not(.underline-offset-4):hover,
+html.eco-app .eco-btn:hover,
+html.eco-app .eco-btn-ghost:hover {
+  filter: brightness(1.14) saturate(1.1);
+  border-color: rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.75),
+    inset 0 14px 16px -12px rgba(255, 255, 255, 0.42),
+    inset 0 -12px 16px -10px rgba(110, 231, 183, 0.3),
+    0 0 0 1px rgba(52, 211, 153, 0.12),
+    0 16px 40px -14px rgba(16, 185, 129, 0.55);
+}
+html.eco-app button:not(.no-glass):not(:disabled):active,
+html.eco-app .eco-liquid:active,
+html.eco-app .eco-btn:active,
+html.eco-app .eco-btn-ghost:active {
+  filter: brightness(0.94);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.4),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.35),
+    0 4px 14px -10px rgba(0, 0, 0, 0.7);
+}
+html.eco-app button:disabled { filter: saturate(0.6); }
+
+html.eco-app .text-gradient {
+  background: linear-gradient(120deg, #6ee7b7 0%, #34d399 35%, #22d3ee 70%, #a7f3d0 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+          background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: aurora-text 7s linear infinite;
+}
+@keyframes aurora-text {
+  to { background-position: 220% center; }
+}
+
+html.eco-app .skeleton {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 25%, rgba(255, 255, 255, 0.1) 50%, rgba(255, 255, 255, 0.04) 75%);
+  background-size: 200% 100%;
+}
+
+html.eco-app ::-webkit-scrollbar { width: 8px; height: 8px; }
+html.eco-app ::-webkit-scrollbar-thumb {
+  background: linear-gradient(to bottom, rgba(52, 211, 153, 0.55), rgba(34, 211, 238, 0.45));
+  border-radius: 8px;
+}
+
+/* =====================================================================
+   UTILITÁRIOS DO TEMA (usados nos componentes novos)
+   ===================================================================== */
+
+.eco-panel {
+  position: relative;
+  border-radius: 1.75rem;
+  border: 1px solid var(--glass-line);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.02));
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+          backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 30px 70px -40px rgba(0, 0, 0, 0.9);
+  overflow: hidden;
+}
+
+/* brilho que segue o mouse dentro do cartão (--sx/--sy vêm do useSpotlight) */
+.eco-spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(420px circle at var(--sx, 50%) var(--sy, 0%), rgba(52, 211, 153, 0.16), transparent 55%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+.eco-spot:hover::before { opacity: 1; }
+
+/* borda em gradiente girando */
+.eco-ring {
+  position: relative;
+  isolation: isolate;
+}
+.eco-ring::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--eco-angle, 0deg), transparent 0 55%, #34d399 70%, #22d3ee 82%, transparent 95%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  animation: eco-ring-spin 6s linear infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+@property --eco-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes eco-ring-spin {
+  to { --eco-angle: 360deg; }
+}
+
+.eco-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.95rem;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #a7f3d0;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.eco-chip .dot {
+  width: 6px; height: 6px; border-radius: 9999px;
+  background: #34d399;
+  box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+  animation: eco-dot 2s ease-out infinite;
+}
+@keyframes eco-dot {
+  0%   { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+  100% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
+}
+
+/* .eco-btn e .eco-btn-ghost: forma e movimento aqui; o vidro vem do bloco LIQUID GLASS */
+.eco-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.95rem 1.7rem;
+  border-radius: 1.1rem;
+  font-weight: 600;
+  overflow: hidden;
+}
+.eco-btn::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: -60%;
+  width: 40%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: skewX(-18deg);
+  animation: eco-sheen 3.6s ease-in-out infinite;
+}
+@keyframes eco-sheen {
+  0%, 55% { left: -60%; }
+  100%    { left: 140%; }
+}
+
+.eco-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.95rem 1.7rem;
+  border-radius: 1.1rem;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+
+/* Só estes dois sobem no hover: são links comuns, sem translate próprio. */
+html.eco-app .eco-btn,
+html.eco-app .eco-btn-ghost {
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, filter 0.3s ease, border-color 0.3s ease;
+}
+html.eco-app .eco-btn:hover,
+html.eco-app .eco-btn-ghost:hover { transform: translateY(-3px); }
+html.eco-app .eco-btn:active,
+html.eco-app .eco-btn-ghost:active { transform: translateY(0) scale(0.98); }
+
+.eco-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(52, 211, 153, 0.35), transparent);
+}
+
+/* faixa de palavras rolando */
+.eco-marquee {
+  display: flex;
+  width: max-content;
+  animation: eco-marquee 38s linear infinite;
+}
+.eco-marquee:hover { animation-play-state: paused; }
+@keyframes eco-marquee {
+  to { transform: translateX(-50%); }
+}
+
+/* anéis orbitando no hero */
+.eco-orbit {
+  position: absolute;
+  left: 50%; top: 50%;
+  border-radius: 9999px;
+  border: 1px solid rgba(110, 231, 183, 0.14);
+  transform: translate(-50%, -50%);
+}
+.eco-orbit > span {
+  position: absolute;
+  left: 50%; top: -5px;
+  width: 10px; height: 10px;
+  margin-left: -5px;
+  border-radius: 9999px;
+  background: #34d399;
+  box-shadow: 0 0 18px 4px rgba(52, 211, 153, 0.75);
+}
+.eco-orbit.spin     { animation: eco-orbit-spin 28s linear infinite; }
+.eco-orbit.spin-rev { animation: eco-orbit-spin 40s linear infinite reverse; }
+@keyframes eco-orbit-spin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to   { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* =====================================================================
+   COMPATIBILIDADE
+   As páginas internas ainda têm cores claras fixas (bg-white,
+   text-slate-900, pastéis). Em vez de reescrever cada uma, o tema
+   traduz essas classes para o equivalente escuro.
+   ===================================================================== */
+
+html.eco-app .bg-white,
+html.eco-app .bg-white\/90,
+html.eco-app .bg-white\/80,
+html.eco-app .bg-white\/60,
+html.eco-app .bg-gray-50,
+html.eco-app .bg-gray-100,
+html.eco-app .bg-slate-50 {
+  background-color: rgba(255, 255, 255, 0.055);
+}
+html.eco-app .hover\:bg-slate-50:hover,
+html.eco-app .hover\:bg-gray-50:hover {
+  background-color: rgba(255, 255, 255, 0.09);
+}
+
+html.eco-app .bg-emerald-50,
+html.eco-app .bg-emerald-50\/50,
+html.eco-app .bg-emerald-50\/60,
+html.eco-app .bg-emerald-100,
+html.eco-app .bg-emerald-100\/40,
+html.eco-app .bg-green-50,
+html.eco-app .bg-teal-50  { background-color: rgba(16, 185, 129, 0.13); }
+html.eco-app .bg-blue-50,
+html.eco-app .bg-indigo-50,
+html.eco-app .bg-sky-50   { background-color: rgba(59, 130, 246, 0.14); }
+html.eco-app .bg-cyan-50  { background-color: rgba(34, 211, 238, 0.13); }
+html.eco-app .bg-purple-50,
+html.eco-app .bg-violet-50 { background-color: rgba(168, 85, 247, 0.15); }
+html.eco-app .bg-yellow-50,
+html.eco-app .bg-yellow-100,
+html.eco-app .bg-amber-50,
+html.eco-app .bg-amber-100 { background-color: rgba(245, 158, 11, 0.14); }
+html.eco-app .bg-orange-50,
+html.eco-app .bg-orange-100 { background-color: rgba(249, 115, 22, 0.15); }
+html.eco-app .bg-red-50,
+html.eco-app .bg-red-100,
+html.eco-app .bg-rose-50,
+html.eco-app .bg-pink-50  { background-color: rgba(244, 63, 94, 0.14); }
+html.eco-app .text-pink-500 { color: #f9a8d4; }
+
+/* paradas claras de gradiente (from-*-50, to-*-50) viram tons translúcidos */
+html.eco-app .from-white,
+html.eco-app .from-emerald-50,
+html.eco-app .from-emerald-50\/30,
+html.eco-app .from-yellow-50,
+html.eco-app .from-cyan-50,
+html.eco-app .from-purple-50,
+html.eco-app .from-orange-50 {
+  --tw-gradient-to: rgba(255, 255, 255, 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+html.eco-app .from-white        { --tw-gradient-from: rgba(255, 255, 255, 0.06) var(--tw-gradient-from-position); }
+html.eco-app .from-emerald-50,
+html.eco-app .from-emerald-50\/30 { --tw-gradient-from: rgba(16, 185, 129, 0.16) var(--tw-gradient-from-position); }
+html.eco-app .from-yellow-50    { --tw-gradient-from: rgba(245, 158, 11, 0.16) var(--tw-gradient-from-position); }
+html.eco-app .from-cyan-50      { --tw-gradient-from: rgba(34, 211, 238, 0.16) var(--tw-gradient-from-position); }
+html.eco-app .from-purple-50    { --tw-gradient-from: rgba(168, 85, 247, 0.18) var(--tw-gradient-from-position); }
+html.eco-app .from-orange-50    { --tw-gradient-from: rgba(249, 115, 22, 0.16) var(--tw-gradient-from-position); }
+html.eco-app .to-teal-50        { --tw-gradient-to: rgba(20, 184, 166, 0.08) var(--tw-gradient-to-position); }
+html.eco-app .to-amber-50       { --tw-gradient-to: rgba(245, 158, 11, 0.08) var(--tw-gradient-to-position); }
+html.eco-app .to-orange-50      { --tw-gradient-to: rgba(249, 115, 22, 0.08) var(--tw-gradient-to-position); }
+html.eco-app .to-gray-50,
+html.eco-app .to-slate-50       { --tw-gradient-to: rgba(255, 255, 255, 0.03) var(--tw-gradient-to-position); }
+
+html.eco-app .text-slate-900,
+html.eco-app .text-slate-800,
+html.eco-app .text-slate-700,
+html.eco-app .text-gray-900,
+html.eco-app .text-gray-800,
+html.eco-app .hover\:text-slate-800:hover { color: hsl(var(--foreground)); }
+html.eco-app .text-slate-600,
+html.eco-app .text-slate-500,
+html.eco-app .text-gray-600,
+html.eco-app .text-gray-500 { color: hsl(var(--muted-foreground)); }
+html.eco-app .text-slate-400 { color: hsl(var(--muted-foreground) / 0.8); }
+
+html.eco-app .text-emerald-700,
+html.eco-app .text-emerald-600,
+html.eco-app .group:hover .group-hover\:text-emerald-600 { color: #6ee7b7; }
+html.eco-app .text-blue-600,
+html.eco-app .text-blue-500 { color: #7dd3fc; }
+html.eco-app .text-cyan-600 { color: #67e8f9; }
+html.eco-app .text-purple-600,
+html.eco-app .text-purple-500 { color: #d8b4fe; }
+html.eco-app .text-yellow-700,
+html.eco-app .text-yellow-600,
+html.eco-app .text-amber-600 { color: #fcd34d; }
+html.eco-app .text-orange-700,
+html.eco-app .text-orange-600 { color: #fdba74; }
+html.eco-app .text-red-700 { color: #fca5a5; }
+
+html.eco-app .border-slate-100,
+html.eco-app .border-slate-200,
+html.eco-app .border-gray-200,
+html.eco-app .border-gray-300,
+html.eco-app .border-white\/60,
+html.eco-app .border-white\/40 { border-color: var(--glass-line); }
+html.eco-app .border-white { border-color: #0a1f18; }
+html.eco-app .border-emerald-100,
+html.eco-app .border-emerald-200,
+html.eco-app .border-emerald-300 { border-color: rgba(52, 211, 153, 0.28); }
+html.eco-app .border-blue-200 { border-color: rgba(96, 165, 250, 0.3); }
+html.eco-app .border-cyan-200,
+html.eco-app .border-cyan-300 { border-color: rgba(34, 211, 238, 0.3); }
+html.eco-app .border-yellow-200,
+html.eco-app .border-yellow-300,
+html.eco-app .border-amber-200,
+html.eco-app .border-amber-300 { border-color: rgba(251, 191, 36, 0.3); }
+html.eco-app .border-red-100 { border-color: rgba(248, 113, 113, 0.3); }
+
+/* mapa (Leaflet): escurece os ladrilhos claros do OpenStreetMap */
+html.eco-app .leaflet-container {
+  background: #06140f;
+  font-family: inherit;
+}
+html.eco-app .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.8) contrast(0.9) saturate(0.45);
+}
+html.eco-app .leaflet-popup-content-wrapper,
+html.eco-app .leaflet-popup-tip {
+  background: rgba(6, 22, 17, 0.96);
+  color: hsl(var(--foreground));
+  border: 1px solid var(--glass-line-strong);
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.9);
+}
+html.eco-app .leaflet-popup-content-wrapper { border-radius: 1rem; }
+html.eco-app .leaflet-bar a,
+html.eco-app .leaflet-control-attribution {
+  background: rgba(6, 22, 17, 0.85);
+  color: hsl(var(--muted-foreground));
+  border-color: var(--glass-line);
+}
+html.eco-app .leaflet-control-attribution a { color: #6ee7b7; }
+
+/* gráficos (Recharts) */
+html.eco-app .recharts-cartesian-grid line { stroke: rgba(255, 255, 255, 0.07); }
+html.eco-app .recharts-text { fill: hsl(var(--muted-foreground)); }
+html.eco-app .recharts-default-tooltip {
+  background: rgba(6, 22, 17, 0.95) !important;
+  border: 1px solid var(--glass-line-strong) !important;
+  border-radius: 0.9rem;
+  color: hsl(var(--foreground));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-orb,
+  .aurora-grid,
+  .eco-marquee,
+  .eco-orbit,
+  .eco-btn::after,
+  .eco-ring::after,
+  html.eco-app .text-gradient {
+    animation: none !important;
+  }
+  .aurora-cursor { display: none; }
+}
