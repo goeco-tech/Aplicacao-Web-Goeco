@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -31,6 +31,7 @@ export default function Login() {
   const [featureIdx, setFeatureIdx] = useState(0);
   const { checkAppState } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     const t = setInterval(() => setFeatureIdx(p => (p + 1) % FEATURES.length), 3000);
@@ -50,7 +51,10 @@ export default function Login() {
         await base44.auth.register(email, password, name);
       }
       await checkAppState();
-      navigate('/');
+      // Volta para onde a pessoa estava indo (ex.: QR da lixeira). Só caminhos do
+      // próprio site: "//outro.com" seria um redirecionamento para fora.
+      const destino = location.state?.from;
+      navigate(typeof destino === 'string' && /^\/(?!\/)/.test(destino) ? destino : '/', { replace: true });
     } catch (err) {
       setError(err.message || 'Ocorreu um erro. Tente novamente.');
     } finally {

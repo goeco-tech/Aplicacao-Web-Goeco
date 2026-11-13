@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import LixeirasAdmin from "@/components/admin/LixeirasAdmin";
 import { Bot, ShieldCheck, KeyRound, CheckCircle2, XCircle, Loader2 } from "lucide-react";
 
 const ORIGEM = {
@@ -172,9 +173,13 @@ export default function Admin() {
       <Tabs defaultValue="ia">
         <TabsList className="mb-4">
           <TabsTrigger value="ia">Assistente de IA</TabsTrigger>
+          <TabsTrigger value="lixeiras">Lixeiras</TabsTrigger>
         </TabsList>
         <TabsContent value="ia">
           <AssistenteIA />
+        </TabsContent>
+        <TabsContent value="lixeiras">
+          <LixeirasAdmin />
         </TabsContent>
       </Tabs>
     </div>

@@ -138,9 +138,22 @@ const discards = {
   // { item_code, quantity, eco_point_id? } → { discard } (nasce 'pendente', com `code` para o QR)
   create: (data) => apiFetch('/api/discards', { method: 'POST', body: JSON.stringify(data) }),
   cancel: (id) => apiFetch(`/api/discards/${id}`, { method: 'DELETE' }),
+  // QR pessoal para a lixeira: { token, expires_in } (assinado, vale ~90 s, uso único).
+  qrToken: () => apiFetch('/api/discards/qr-token'),
   // Somente admin: conferir e confirmar o código lido do QR no ecoponto.
   lookup: (code) => apiFetch(`/api/discards/lookup/${encodeURIComponent(code)}`),
   confirm: (code) => apiFetch('/api/discards/confirm', { method: 'POST', body: JSON.stringify({ code }) }),
+};
+
+// ── Lixeiras (somente admin): QR de cada ecoponto e chave do dispositivo ────
+
+const bin = {
+  ecopoints: () => apiFetch('/api/bin/ecopoints'),
+  // Devolve { key } uma única vez; no servidor fica só o hash.
+  createKey: (id) => apiFetch(`/api/bin/ecopoints/${id}/key`, { method: 'POST' }),
+  // Simulador da lixeira (admin + webcam): identifica por foto e registra pelo QR do usuário.
+  identify: (data) => apiFetch('/api/bin/identify', { method: 'POST', body: JSON.stringify(data) }),
+  checkin: (data) => apiFetch('/api/bin/checkin', { method: 'POST', body: JSON.stringify(data) }),
 };
 
 // ── Integrações (Gemini via backend: POST /api/llm) ────────────────────────
@@ -253,6 +266,7 @@ export const base44 = {
   auth,
   admin,
   discards,
+  bin,
   entities: Object.fromEntries(
     Object.keys(ENTITY_ROUTES).map((name) => [name, createEntityClient(name)])
   ),

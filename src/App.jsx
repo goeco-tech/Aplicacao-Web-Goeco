@@ -25,6 +25,7 @@ import Login from '@/pages/Login';
 import Admin from '@/pages/Admin';
 import Descarte from '@/pages/Descarte';
 import ConfirmarDescarte from '@/pages/ConfirmarDescarte';
+import SimuladorLixeira from '@/pages/SimuladorLixeira';
 
 // Liga o tema Aurora (src/aurora.css) em toda rota menos /login, que mantém o
 // visual original. A classe vai no <html> porque os portais do Radix (menus,
@@ -41,6 +42,7 @@ const ThemeScope = () => {
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isAuthenticated } = useAuth();
+  const location = useLocation();
 
   if (isLoadingAuth) {
     return (
@@ -56,7 +58,9 @@ const AuthenticatedApp = () => {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    // Guarda o destino (ex.: /descarte?ecoponto=...) para voltar a ele depois do
+    // login: quem escaneia o QR da lixeira sem estar logado não pode se perder.
+    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
   }
 
   return (
@@ -70,6 +74,7 @@ const AuthenticatedApp = () => {
         <Route path="/mapa" element={<MapPage />} />
         <Route path="/descarte" element={<Descarte />} />
         <Route path="/confirmar" element={<ConfirmarDescarte />} />
+        <Route path="/lixeira" element={<SimuladorLixeira />} />
         <Route path="/mensagens" element={<Messages />} />
         <Route path="/qrcode" element={<QRCodePage />} />
         <Route path="/perfil" element={<Profile />} />

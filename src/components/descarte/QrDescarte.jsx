@@ -15,7 +15,7 @@ export default function QrDescarte({ value, size = 224 }) {
 
   return (
     <div className="bg-white p-3 rounded-2xl inline-block" style={{ width: size + 24, height: size + 24 }}>
-      {src && <img src={src} alt={`QR Code ${value}`} width={size} height={size} />}
+      {src && <img src={src} alt="QR Code" width={size} height={size} />}
     </div>
   );
 }

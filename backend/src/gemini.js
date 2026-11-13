@@ -14,6 +14,8 @@ async function perguntar({
   historico = [],
   instrucao,
   json = false,
+  // Foto opcional enviada junto da pergunta: { mimeType, data } com `data` em base64.
+  imagem = null,
   // O teto inclui os tokens que modelos "pensantes" gastam raciocinando; com
   // 1024 a resposta podia sair cortada antes de terminar.
   maxTokens = 2048,
@@ -30,6 +32,8 @@ async function perguntar({
     if (anterior?.role === role) anterior.parts.push(parte);
     else contents.push({ role, parts: [parte] });
   }
+
+  if (imagem) contents.at(-1).parts.push({ inlineData: { mimeType: imagem.mimeType, data: imagem.data } });
 
   const corpo = { contents, generationConfig: { maxOutputTokens: maxTokens } };
   if (instrucao) corpo.systemInstruction = { parts: [{ text: instrucao }] };

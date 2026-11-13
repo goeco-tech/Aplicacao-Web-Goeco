@@ -20,6 +20,7 @@ app.use('/api/challenges',    require('./src/routes/challenges'));
 app.use('/api/ecopoints',     require('./src/routes/ecopoints'));
 app.use('/api/rewards',       require('./src/routes/rewards'));
 app.use('/api/discards',      require('./src/routes/discards'));
+app.use('/api/bin',           require('./src/routes/bin'));
 app.use('/api/llm',           require('./src/routes/llm'));
 app.use('/api/admin',         require('./src/routes/admin'));
 app.use('/api/keepalive',     require('./src/routes/keepalive'));

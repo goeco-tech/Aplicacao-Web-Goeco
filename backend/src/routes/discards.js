@@ -5,22 +5,9 @@ const db = require('../db');
 const auth = require('../middleware/auth');
 const admin = require('../middleware/admin');
 
-// Pontos, CO₂ e peso por unidade. Fica no servidor: o navegador só escolhe o
-// item e a quantidade, nunca os pontos (o mesmo quadro aparece no Assistente).
-const CATALOGO = [
-  { code: 'pilha',       item: 'Pilha / Bateria pequena', category: 'Bateria',        points: 10,  co2: 0.05, weight_kg: 0.05 },
-  { code: 'carregador',  item: 'Carregador / Cabo',       category: 'Acessório',      points: 15,  co2: 0.1,  weight_kg: 0.15 },
-  { code: 'celular',     item: 'Celular / Smartphone',    category: 'Smartphone',     points: 50,  co2: 0.5,  weight_kg: 0.2 },
-  { code: 'tablet',      item: 'Tablet',                  category: 'Tablet',         points: 60,  co2: 0.6,  weight_kg: 0.5 },
-  { code: 'notebook',    item: 'Notebook / Laptop',       category: 'Computador',     points: 100, co2: 1.2,  weight_kg: 2.5 },
-  { code: 'desktop',     item: 'Computador Desktop',      category: 'Computador',     points: 120, co2: 1.5,  weight_kg: 8 },
-  { code: 'monitor',     item: 'Monitor / TV até 32"',    category: 'Display',        points: 80,  co2: 0.9,  weight_kg: 5 },
-  { code: 'tv',          item: 'TV / Monitor grande',     category: 'Display',        points: 130, co2: 1.8,  weight_kg: 12 },
-  { code: 'impressora',  item: 'Impressora / Scanner',    category: 'Periférico',     points: 70,  co2: 0.8,  weight_kg: 6 },
-  { code: 'console',     item: 'Console de videogame',    category: 'Entretenimento', points: 90,  co2: 1.0,  weight_kg: 3 },
-];
+const { CATALOGO, MAX_POR_REGISTRO, JANELA_LIXEIRA_MIN, aplicarConfirmacao } = require('../descartes');
+const qrtoken = require('../qrtoken');
 
-const MAX_POR_REGISTRO = 20;
 const MAX_PENDENTES = 5;   // por usuário, para não encher o banco de códigos
 const VALIDADE_DIAS = 7;   // depois disso o código expira e não pontua
 const PREFIXO = 'GOECO-';
@@ -47,10 +34,28 @@ const venceEm = (d) => new Date(new Date(d.created_date).getTime() + VALIDADE_DI
 // Pendente com prazo vencido aparece como 'expirado' (nada é gravado por isso).
 const comStatus = (d) =>
   d.status === 'pendente' && venceEm(d) < new Date() ? { ...d, status: 'expirado' } : d;
-const comPrazo = (d) => ({ ...comStatus(d), expires_at: venceEm(d).toISOString() });
+// awaiting_bin: registrado junto a uma lixeira, ainda dentro da janela em que ela
+// pode reconhecer o item. Depois disso só resta a confirmação manual por admin.
+const aguardandoLixeira = (d) =>
+  d.status === 'pendente' && !!d.eco_point_id &&
+  Date.now() - new Date(d.created_date).getTime() < JANELA_LIXEIRA_MIN * 60000;
+const comPrazo = (d) => {
+  const base = comStatus(d);
+  return { ...base, expires_at: venceEm(d).toISOString(), awaiting_bin: aguardandoLixeira(base) };
+};
 
 // GET /api/discards/catalog
 router.get('/catalog', auth, (req, res) => res.json(CATALOGO));
+
+// GET /api/discards/qr-token — QR pessoal para identificar o usuário na lixeira.
+// Vale ~90 s e só serve uma vez; a tela pede outro antes de vencer.
+router.get('/qr-token', auth, (req, res) => {
+  try {
+    res.json(qrtoken.gerar(req.user.id));
+  } catch (err) {
+    falhaInterna(req, res, err);
+  }
+});
 
 // GET /api/discards  — histórico do usuário logado
 router.get('/', auth, async (req, res) => {
@@ -199,23 +204,7 @@ router.post('/confirm', auth, admin, async (req, res) => {
     }
 
     const d = rows[0];
-    await client.query(
-      `UPDATE usuarios
-          SET pontos = pontos + $1,
-              total_descartes = total_descartes + $2,
-              peso_total_kg = peso_total_kg + $3,
-              co2_evitado_kg = co2_evitado_kg + $4,
-              data_atualizacao = NOW()
-        WHERE email = $5`,
-      [d.pontos, d.quantidade, d.peso_kg, d.co2_evitado_kg, d.email_usuario]
-    );
-
-    await client.query(
-      `INSERT INTO notificacoes (id, email_usuario, tipo, titulo, mensagem)
-       VALUES ($1,$2,'points',$3,$4)`,
-      [db.randomUUID(), d.email_usuario, 'Descarte confirmado!',
-        `Você ganhou +${d.pontos} pontos pelo descarte de ${d.quantidade}x ${d.item}.`]
-    );
+    await aplicarConfirmacao(client, d, db.randomUUID);
 
     await client.query('COMMIT');
     client.release(); // mesmo motivo acima: soltar antes de usar o pool de novo

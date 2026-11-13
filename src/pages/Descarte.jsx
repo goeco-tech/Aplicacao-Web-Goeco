@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,12 +19,13 @@ import { motion, AnimatePresence } from "framer-motion";
 
 const PASSOS = [
   "Separe o equipamento e apague seus dados pessoais",
-  "Registre aqui o que vai descartar: será gerado um QR Code",
-  "Leve o item a um ecoponto e mostre o QR Code ao responsável",
-  "Após a confirmação, seus pontos e seu impacto são atualizados",
+  "Escaneie o QR Code da lixeira: o site abre já nesse ecoponto",
+  "Registre o item aqui e deposite-o na lixeira",
+  "A lixeira reconhece o item e seus pontos entram automaticamente",
 ];
 
 const STATUS = {
+  aguardando: { texto: "Aguardando a lixeira", classe: "bg-yellow-100 text-yellow-700" },
   pendente: { texto: "Aguardando confirmação", classe: "bg-yellow-100 text-yellow-700" },
   confirmado: { texto: "Confirmado", classe: "bg-primary/10 text-primary" },
   expirado: { texto: "Expirado", classe: "bg-muted text-muted-foreground" },
@@ -45,10 +46,13 @@ export default function Descarte() {
   const queryClient = useQueryClient();
   const [itemCode, setItemCode] = useState("");
   const [quantidade, setQuantidade] = useState("1");
-  const [ecoponto, setEcoponto] = useState(SEM_ECOPONTO);
+  // Quem escaneia o QR da lixeira chega com ?ecoponto=<id>: já vem escolhido.
+  const ecopontoDaUrl = useSearchParams()[0].get("ecoponto");
+  const [ecoponto, setEcoponto] = useState(ecopontoDaUrl || SEM_ECOPONTO);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
-  const [qrAberto, setQrAberto] = useState(null); // descarte pendente cujo QR está na tela
+  const [qrAberto, setQrAberto] = useState(null); // último descarte registrado, acompanhado na tela
+  const [mostrarQrManual, setMostrarQrManual] = useState(false);
 
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => base44.auth.me() });
   const { data: catalogo = [] } = useQuery({ queryKey: ["descarte-catalogo"], queryFn: () => base44.discards.catalog() });
@@ -59,9 +63,24 @@ export default function Descarte() {
   const { data: historico = [] } = useQuery({
     queryKey: ["descartes"],
     queryFn: () => base44.discards.list(10),
-    // Enquanto houver descarte aguardando, confere se o ecoponto já confirmou.
-    refetchInterval: (query) => (query.state.data?.some((d) => d.status === "pendente") ? 10000 : false),
+    // Enquanto houver descarte aguardando, confere se já foi confirmado: de perto
+    // (3 s) enquanto a lixeira ainda pode reconhecer o item, devagar depois.
+    refetchInterval: (query) => {
+      const lista = query.state.data || [];
+      if (lista.some((d) => d.awaiting_bin)) return 3000;
+      return lista.some((d) => d.status === "pendente") ? 10000 : false;
+    },
   });
+
+  const lixeira = ecopontos.find((ep) => ep.id === ecopontoDaUrl);
+  // O ecoponto do link pode não existir (QR antigo ou ecoponto desativado).
+  useEffect(() => {
+    if (ecopontos.length && ecoponto !== SEM_ECOPONTO && !ecopontos.some((ep) => ep.id === ecoponto))
+      setEcoponto(SEM_ECOPONTO);
+  }, [ecopontos, ecoponto]);
+
+  // Versão mais recente do descarte acompanhado (o histórico é atualizado a cada poucos segundos).
+  const vivo = qrAberto ? historico.find((d) => d.id === qrAberto.id) || qrAberto : null;
 
   const item = catalogo.find((c) => c.code === itemCode);
   const qtd = Number(quantidade);
@@ -77,15 +96,12 @@ export default function Descarte() {
     window.dispatchEvent(new Event("goeco:user-updated"));
   };
 
-  // Quando um descarte pendente vira confirmado (pelo admin, em outro aparelho),
+  // Quando um descarte pendente vira confirmado (pela lixeira ou por um admin),
   // atualiza pontos e totais sem o usuário precisar recarregar a página.
   const confirmadosAntes = useRef(null);
   useEffect(() => {
     const n = historico.filter((d) => d.status === "confirmado").length;
-    if (confirmadosAntes.current !== null && n > confirmadosAntes.current) {
-      atualizarTotais();
-      setQrAberto((aberto) => (aberto && historico.find((d) => d.id === aberto.id)?.status !== "pendente" ? null : aberto));
-    }
+    if (confirmadosAntes.current !== null && n > confirmadosAntes.current) atualizarTotais();
     confirmadosAntes.current = n;
   }, [historico]);
 
@@ -95,6 +111,7 @@ export default function Descarte() {
     setEnviando(true);
     setErro("");
     setQrAberto(null);
+    setMostrarQrManual(false);
     try {
       const { discard } = await base44.discards.create({
         item_code: item.code,
@@ -105,7 +122,7 @@ export default function Descarte() {
       queryClient.invalidateQueries({ queryKey: ["descartes"] });
       setItemCode("");
       setQuantidade("1");
-      setEcoponto(SEM_ECOPONTO);
+      // Na lixeira, o ecoponto continua escolhido para o próximo item.
     } catch (err) {
       setErro(err.message || "Não foi possível registrar o descarte. Tente novamente.");
     } finally {
@@ -131,7 +148,7 @@ export default function Descarte() {
         </div>
         <h1 className="font-space font-bold text-3xl mb-2">Descarte</h1>
         <p className="text-sm text-muted-foreground max-w-xl mx-auto">
-          Registre o lixo eletrônico que você descartou, ganhe pontos e acompanhe seu impacto.
+          Escaneie o QR Code da lixeira, registre o item e deposite. A lixeira reconhece e você ganha pontos.
         </p>
         <div className="flex flex-wrap justify-center gap-3 mt-6">
           <Button asChild variant="outline" className="rounded-xl gap-2">
@@ -173,8 +190,18 @@ export default function Descarte() {
           <CardContent className="p-6">
             <h2 className="font-space font-semibold text-xl mb-1">Registrar descarte</h2>
             <p className="text-xs text-muted-foreground mb-5">
-              Informe o que vai descartar. Você recebe um QR Code para mostrar no ecoponto, e os pontos entram quando o descarte for confirmado.
+              Informe o que vai descartar e, em seguida, deposite o item na lixeira. Os pontos entram quando ela reconhecer o item.
             </p>
+
+            {lixeira && (
+              <div className="mb-5 flex items-start gap-3 rounded-xl border border-primary/30 bg-primary/10 p-3">
+                <MapPin className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
+                <p className="text-sm">
+                  Você está na lixeira <strong>{lixeira.name}</strong>
+                  {lixeira.address ? <span className="text-muted-foreground"> · {lixeira.address}</span> : null}
+                </p>
+              </div>
+            )}
 
             <form onSubmit={registrar} className="space-y-4">
               <div className="space-y-1.5">
@@ -202,7 +229,7 @@ export default function Descarte() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Ecoponto (opcional)</Label>
+                  <Label>Lixeira / ecoponto</Label>
                   <Select value={ecoponto} onValueChange={setEcoponto}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -221,7 +248,7 @@ export default function Descarte() {
 
               {previa > 0 && (
                 <div className="flex items-center justify-between rounded-xl bg-primary/10 px-4 py-3">
-                  <span className="text-sm text-muted-foreground">Você ganha após a confirmação</span>
+                  <span className="text-sm text-muted-foreground">Você ganha quando a lixeira reconhecer</span>
                   <span className="font-space font-bold text-primary text-lg">+{previa} pts</span>
                 </div>
               )}
@@ -234,29 +261,60 @@ export default function Descarte() {
 
               <Button type="submit" className="w-full rounded-xl gap-2" disabled={!item || !qtdValida || enviando}>
                 {enviando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                {enviando ? "Registrando..." : "Gerar QR Code do descarte"}
+                {enviando ? "Registrando..." : "Registrar descarte"}
               </Button>
             </form>
 
             <AnimatePresence>
-              {qrAberto && (
+              {vivo && (
                 <motion.div
+                  key={vivo.id}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
                   className="mt-5 rounded-xl border border-primary/30 bg-primary/5 p-5 text-center"
                 >
-                  <p className="font-semibold text-sm flex items-center justify-center gap-2">
-                    <QrCode className="w-4 h-4 text-primary" /> Mostre este QR Code no ecoponto
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1 mb-4">
-                    {qrAberto.quantity}x {qrAberto.item} · +{qrAberto.points} pontos após a confirmação
-                  </p>
-                  <QrDescarte value={qrAberto.code} />
-                  <p className="font-mono text-sm tracking-wider mt-3">{qrAberto.code}</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Se a câmera não ler, informe este código ao responsável. Válido por 7 dias.
-                  </p>
+                  {vivo.status === "confirmado" ? (
+                    <>
+                      <CheckCircle2 className="w-8 h-8 text-primary mx-auto mb-2" />
+                      <p className="font-semibold text-sm">Descarte confirmado!</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {vivo.quantity}x {vivo.item}: +{vivo.points} pontos, {vivo.weight_kg} kg e {vivo.co2_saved_kg} kg de CO₂ evitados.
+                      </p>
+                    </>
+                  ) : vivo.awaiting_bin && !mostrarQrManual ? (
+                    <>
+                      <Loader2 className="w-8 h-8 text-primary mx-auto mb-2 animate-spin" />
+                      <p className="font-semibold text-sm">Agora deposite o item na lixeira</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {vivo.quantity}x {vivo.item} · a lixeira vai reconhecer e liberar +{vivo.points} pontos
+                      </p>
+                      {vivo.quantity > 1 && (
+                        <p className="text-xs mt-2">{vivo.recognized_qty || 0} de {vivo.quantity} reconhecidos</p>
+                      )}
+                      <button
+                        type="button"
+                        className="text-xs text-muted-foreground underline mt-3"
+                        onClick={() => setMostrarQrManual(true)}
+                      >
+                        A lixeira não reconheceu? Confirmar com o responsável
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-semibold text-sm flex items-center justify-center gap-2">
+                        <QrCode className="w-4 h-4 text-primary" /> Confirmação com o responsável
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1 mb-4">
+                        {vivo.quantity}x {vivo.item} · +{vivo.points} pontos após a confirmação
+                      </p>
+                      <QrDescarte value={vivo.code} />
+                      <p className="font-mono text-sm tracking-wider mt-3">{vivo.code}</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Mostre este QR Code (ou informe o código) ao responsável pelo ecoponto. Válido por 7 dias.
+                      </p>
+                    </>
+                  )}
                   <Button variant="ghost" size="sm" className="mt-3" onClick={() => setQrAberto(null)}>Fechar</Button>
                 </motion.div>
               )}
@@ -273,7 +331,7 @@ export default function Descarte() {
             ) : (
               <div className="space-y-3">
                 {historico.map((d) => {
-                  const st = STATUS[d.status] || STATUS.pendente;
+                  const st = STATUS[d.awaiting_bin ? "aguardando" : d.status] || STATUS.pendente;
                   return (
                     <div key={d.id} className="border-b last:border-0 pb-3 last:pb-0">
                       <div className="flex items-start justify-between gap-3">
@@ -291,7 +349,7 @@ export default function Descarte() {
                         <Badge className={`${st.classe} text-xs`}>{st.texto}</Badge>
                         {d.status === "pendente" && (
                           <div className="flex gap-1">
-                            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setQrAberto(d)}>Ver QR</Button>
+                            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => { setQrAberto(d); setMostrarQrManual(!d.awaiting_bin); }}>Ver</Button>
                             <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-destructive" onClick={() => cancelar(d)}>Cancelar</Button>
                           </div>
                         )}

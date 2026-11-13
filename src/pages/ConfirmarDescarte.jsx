@@ -102,7 +102,7 @@ export default function ConfirmarDescarte() {
         </div>
         <h1 className="font-space font-bold text-2xl mb-1">Confirmar descartes</h1>
         <p className="text-sm text-muted-foreground">
-          Leia o QR Code do usuário, confira o item entregue e confirme para liberar os pontos.
+          Confirmação manual, para quando a lixeira não reconhecer um item. Leia o QR Code do usuário, confira o item entregue e confirme para liberar os pontos.
         </p>
       </div>
 

@@ -3,18 +3,41 @@ import { base44 } from "@/api/base44Client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { QrCode, Download, Smartphone, ArrowRight } from "lucide-react";
+import QrDescarte from "@/components/descarte/QrDescarte";
+import { QrCode, Smartphone, ScanLine, CheckCircle2, Trophy, RefreshCw } from "lucide-react";
 import { getLevelInfo } from "@/lib/levels";
 import { motion } from "framer-motion";
 
+// O QR é um token assinado que vale ~90 s e só serve uma vez. A página pede um novo
+// antes de vencer, então quem tira print dele não consegue reaproveitar.
+const MARGEM_S = 20;
+
 export default function QRCodePage() {
   const [user, setUser] = useState(null);
+  const [qr, setQr] = useState(null); // { token, expires_in }
+  const [erro, setErro] = useState("");
+  const [tick, setTick] = useState(0); // muda para forçar um QR novo
 
   useEffect(() => {
     base44.auth.isAuthenticated().then(async (authed) => {
       if (authed) setUser(await base44.auth.me());
     });
   }, []);
+
+  useEffect(() => {
+    if (!user) return undefined;
+    let ativo = true;
+    let timer;
+    setErro("");
+    base44.discards.qrToken()
+      .then((r) => {
+        if (!ativo) return;
+        setQr(r);
+        timer = setTimeout(() => setTick((n) => n + 1), Math.max(10, r.expires_in - MARGEM_S) * 1000);
+      })
+      .catch((e) => ativo && setErro(e.message || "Não foi possível gerar o QR Code."));
+    return () => { ativo = false; clearTimeout(timer); };
+  }, [user, tick]);
 
   if (!user) return (
     <div className="flex items-center justify-center min-h-[60vh]">
@@ -27,55 +50,47 @@ export default function QRCodePage() {
   );
 
   const levelInfo = getLevelInfo(user.points || 0);
-  const qrData = btoa(JSON.stringify({ userId: user.id, email: user.email, name: user.full_name }));
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(qrData)}&color=0B8457&bgcolor=FFFFFF`;
 
   return (
     <div className="max-w-lg mx-auto px-4 py-12">
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
         <div className="text-center mb-8">
           <h1 className="font-space font-bold text-2xl mb-1">Seu QR Code</h1>
-          <p className="text-sm text-muted-foreground">Apresente nos ecopontos para registrar descartes</p>
+          <p className="text-sm text-muted-foreground">Mostre para a câmera da lixeira para registrar seu descarte</p>
         </div>
 
         <Card className="overflow-hidden">
           <div className={`h-2 bg-gradient-to-r ${levelInfo.color}`} />
           <CardContent className="p-8 flex flex-col items-center">
-            <div className="bg-white p-6 rounded-2xl shadow-inner mb-6">
-              <img src={qrUrl} alt="QR Code" className="w-56 h-56" />
+            <div className="mb-6 min-h-[248px] flex items-center justify-center">
+              {qr ? <QrDescarte value={qr.token} /> : <p className="text-sm text-muted-foreground">{erro || "Gerando..."}</p>}
             </div>
 
-            <div className="text-center mb-6">
-              <p className="font-space font-bold text-lg">{user.full_name}</p>
+            <div className="text-center mb-4">
+              <p className="font-space font-bold text-lg">{user.display_name || user.full_name}</p>
               <Badge className={`mt-2 ${levelInfo.bgColor} ${levelInfo.textColor}`}>
                 {levelInfo.badge} {levelInfo.name} • {user.points || 0} pts
               </Badge>
             </div>
 
-            <Button
-              variant="outline"
-              className="rounded-xl gap-2"
-              onClick={() => {
-                const a = document.createElement("a");
-                a.href = qrUrl;
-                a.download = `go-eco-qrcode-${user.id}.png`;
-                a.click();
-              }}
-            >
-              <Download className="w-4 h-4" /> Baixar QR Code
+            <p className="text-xs text-muted-foreground text-center mb-3">
+              Por segurança, este QR Code muda a cada minuto e só vale para um descarte.
+            </p>
+            <Button variant="outline" size="sm" className="rounded-xl gap-2" onClick={() => setTick((n) => n + 1)}>
+              <RefreshCw className="w-4 h-4" /> Atualizar agora
             </Button>
           </CardContent>
         </Card>
 
-        {/* How it works */}
         <div className="mt-8 space-y-4">
           <h2 className="font-space font-semibold text-lg text-center">Como funciona</h2>
           <div className="space-y-3">
             {[
-              { step: 1, icon: Smartphone, text: "Abra seu QR Code no celular" },
-              { step: 2, icon: QrCode, text: "Escaneie no ecoponto" },
-              { step: 3, icon: ArrowRight, text: "Descarte seu lixo eletrônico" },
-              { step: 4, text: "Receba pontos automaticamente!", icon: null },
+              { step: 1, icon: Smartphone, text: "Abra esta página no celular, com o brilho alto" },
+              { step: 2, icon: ScanLine, text: "Coloque o item diante da câmera da lixeira e confirme o que ela identificou" },
+              { step: 3, icon: QrCode, text: "Mostre este QR Code para a câmera" },
+              { step: 4, icon: CheckCircle2, text: "O descarte é registrado e os pontos entram na hora" },
+              { step: 5, icon: Trophy, text: "Seu perfil e o ranking são atualizados" },
             ].map((item) => (
               <div key={item.step} className="flex items-center gap-4 bg-card border rounded-xl p-4">
                 <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm flex-shrink-0">
