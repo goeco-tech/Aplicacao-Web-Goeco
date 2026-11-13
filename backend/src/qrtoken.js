@@ -26,10 +26,20 @@ function gerar(userId, agora = Date.now()) {
   return { token: `${PREFIXO}.${corpo}.${assinar(corpo)}`, expires_in: TTL_SEGUNDOS };
 }
 
+// O QR impresso na tela é um link ("https://site/qr#GOECO-U....") para que um leitor
+// comum abra uma página explicativa em vez de buscar o texto no Google. A lixeira
+// pode mandar o conteúdo inteiro do QR: aqui se extrai só o token.
+function extrair(bruto) {
+  if (typeof bruto !== 'string' || bruto.length > 400) return null;
+  const m = bruto.match(/GOECO-U\.[A-Za-z0-9._-]+/);
+  return m && m[0].length <= 200 ? m[0] : null;
+}
+
 // → { ok: true, userId, nonce } | { ok: false, motivo: 'invalido' | 'expirado' }
-function verificar(token, agora = Date.now()) {
-  if (typeof token !== 'string' || token.length > 200) return { ok: false, motivo: 'invalido' };
-  const partes = token.trim().split('.');
+function verificar(bruto, agora = Date.now()) {
+  const token = extrair(bruto);
+  if (!token) return { ok: false, motivo: 'invalido' };
+  const partes = token.split('.');
   if (partes.length !== 5 || partes[0] !== PREFIXO) return { ok: false, motivo: 'invalido' };
   const [, userId, exp, nonce, assinatura] = partes;
 

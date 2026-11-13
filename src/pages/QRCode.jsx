@@ -154,7 +154,7 @@ export default function QRCodePage() {
             ) : (
               <>
                 <div className="mb-6 min-h-[248px] flex items-center justify-center">
-                  {qr ? <QrDescarte value={qr.token} /> : <p className="text-sm text-muted-foreground">{erro || "Gerando..."}</p>}
+                  {qr ? <QrDescarte value={`${window.location.origin}/qr#${qr.token}`} /> : <p className="text-sm text-muted-foreground">{erro || "Gerando..."}</p>}
                 </div>
 
                 <div className="text-center mb-4">

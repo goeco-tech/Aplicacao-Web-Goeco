@@ -118,7 +118,7 @@ export default function SimuladorLixeira() {
       const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const achado = jsQR(img.data, canvas.width, canvas.height, { inversionAttempts: "dontInvert" });
       if (!achado?.data) return;
-      if (!achado.data.startsWith(PREFIXO_QR)) { setAviso("Esse QR Code não é do GO-ECO. Use o QR da página \"QR Code\"."); return; }
+      if (!achado.data.includes(PREFIXO_QR)) { setAviso("Esse QR Code não é do GO-ECO. Use o QR da página \"QR Code\"."); return; }
 
       ocupado = true;
       setAviso("QR Code lido. Identificando a conta...");
