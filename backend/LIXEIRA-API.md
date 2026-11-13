@@ -42,6 +42,12 @@ vez; no banco fica só o hash. Gerar outra desativa a anterior. Grave a chave no
 
 `item_code`: `pilha`, `carregador`, `celular`, `tablet`, `notebook`, `desktop`, `monitor`, `tv`, `impressora`, `console`.
 
+> **Fase de teste:** o simulador está aberto a qualquer conta logada, e qualquer uma vê o nome e os pontos de quem
+> conectou e pode encerrar a sessão. **Antes de usar com usuários de verdade**, defina `LIXEIRA_SIMULADOR_RESTRITO=1`
+> nas variáveis de ambiente da Vercel: aí quem não é admin só enxerga e encerra a própria sessão. Os endpoints que
+> identificam ou cadastram item em nome de uma sessão (`/api/bin/identify`, `/api/bin/session/item`) já são só para
+> a chave da lixeira ou admin.
+
 ## Alternativa: lixeira com câmera própria
 
 Se o dispositivo tiver câmera, ele pode identificar e cadastrar sozinho, depois da conexão do passo 2:
@@ -60,8 +66,9 @@ em **Confirmar descartes**.
 
 ## Testar sem o hardware
 
-Entre como admin e abra **Tela da lixeira (simulador)** (`/lixeira`): ela mostra o QR e acompanha a conta conectada.
-No celular, outra conta escaneia o QR e usa a câmera do site. Também dá para simular a lixeira com chave:
+Com **qualquer conta**, abra **Simulador da lixeira** (`/lixeira`) no menu do avatar: ela mostra o QR e acompanha a conta
+conectada. No celular, outra conta escaneia o QR e usa a câmera do site (ou use "Conectar em outra aba (teste)" para
+testar só com um computador). Também dá para simular a lixeira com chave:
 
 ```
 node backend/scripts/simular-lixeira.js <chave> celular 1 https://seu-site.vercel.app

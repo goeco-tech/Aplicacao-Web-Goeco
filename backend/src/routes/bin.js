@@ -11,24 +11,60 @@ const qrtoken = require('../qrtoken');
 
 const hash = (chave) => createHash('sha256').update(chave).digest('hex');
 
-// ── Quem está falando: a lixeira (chave) ou um admin usando o simulador ──────
+// ── Quem está falando: a lixeira (chave) ou uma conta usando o simulador ─────
 // Dispositivo real: cabeçalho X-Bin-Key; o ecoponto vem da chave.
-// Simulador (webcam no navegador): login de admin; o ecoponto vem do corpo.
-async function lixeiraOuAdmin(req, res, next) {
+// Simulador: login normal; o ecoponto vem do corpo ou da query.
+// → undefined (sem chave) | false (chave inválida) | { ecopontoId, quem }
+async function lixeiraPelaChave(req) {
   const chave = req.get('x-bin-key');
+  if (!chave) return undefined;
+  const rows = await db.query('SELECT ecoponto_id FROM chaves_lixeira WHERE chave_hash = ?', [hash(chave)]);
+  return rows.length ? { ecopontoId: rows[0].ecoponto_id, quem: `lixeira:${rows[0].ecoponto_id}` } : false;
+}
+const ecopontoDoSimulador = (req) => req.body?.eco_point_id || req.query?.eco_point_id || null;
+
+// Só a lixeira (chave) ou um admin. Usado onde se cadastra ou identifica item sem a conta
+// do dono, que um usuário comum não pode fazer.
+async function lixeiraOuAdmin(req, res, next) {
   try {
-    if (chave) {
-      const rows = await db.query('SELECT ecoponto_id FROM chaves_lixeira WHERE chave_hash = ?', [hash(chave)]);
-      if (!rows.length) return res.status(401).json({ error: 'Chave da lixeira inválida' });
-      req.lixeira = { ecopontoId: rows[0].ecoponto_id, quem: `lixeira:${rows[0].ecoponto_id}` };
-      return next();
-    }
+    const k = await lixeiraPelaChave(req);
+    if (k === false) return res.status(401).json({ error: 'Chave da lixeira inválida' });
+    if (k) { req.lixeira = k; return next(); }
     auth(req, res, () =>
       admin(req, res, () => {
-        req.lixeira = { ecopontoId: req.body?.eco_point_id || req.query?.eco_point_id || null, quem: `simulador:${req.user.email}` };
+        req.lixeira = { ecopontoId: ecopontoDoSimulador(req), quem: `simulador:${req.user.email}` };
         next();
       })
     );
+  } catch (err) {
+    falhaInterna(req, res, err);
+  }
+}
+
+// A lixeira (chave) ou QUALQUER conta logada usando a tela da lixeira simulada.
+//
+// FASE DE TESTE: o simulador está aberto, e qualquer conta vê (nome e pontos) e encerra a
+// sessão de qualquer outra, o que o teste com duas contas precisa. ANTES DE USAR COM
+// USUÁRIOS DE VERDADE, defina LIXEIRA_SIMULADOR_RESTRITO=1 na Vercel: aí quem não é admin
+// só enxerga e encerra a PRÓPRIA sessão (`soDaConta`).
+async function lixeiraOuUsuario(req, res, next) {
+  try {
+    const k = await lixeiraPelaChave(req);
+    if (k === false) return res.status(401).json({ error: 'Chave da lixeira inválida' });
+    if (k) { req.lixeira = { ...k, soDaConta: null }; return next(); }
+    auth(req, res, async () => {
+      try {
+        const [u] = await db.query('SELECT papel FROM usuarios WHERE id = ?', [req.user.id]);
+        req.lixeira = {
+          ecopontoId: ecopontoDoSimulador(req),
+          quem: `simulador:${req.user.email}`,
+          soDaConta: process.env.LIXEIRA_SIMULADOR_RESTRITO === '1' && u?.papel !== 'admin' ? req.user.email : null,
+        };
+        next();
+      } catch (err) {
+        falhaInterna(req, res, err);
+      }
+    });
   } catch (err) {
     falhaInterna(req, res, err);
   }
@@ -58,7 +94,7 @@ const eDispositivo = (req) => req.lixeira.quem.startsWith('lixeira:');
 // Gera o token do QR que a lixeira exibe. Vale 60 s e só conecta uma conta; a lixeira
 // pede outro antes de vencer e depois que alguém conecta. Mostre o QR como o link
 // `${site}/conectar#${token}` (o celular abre o site com a câmera comum).
-router.post('/pairing', lixeiraOuAdmin, async (req, res) => {
+router.post('/pairing', lixeiraOuUsuario, async (req, res) => {
   if (!req.lixeira.ecopontoId) return res.status(400).json({ error: 'eco_point_id é obrigatório' });
   try {
     const eco = await db.query('SELECT id FROM ecopontos WHERE id = ?', [req.lixeira.ecopontoId]);
@@ -72,15 +108,16 @@ router.post('/pairing', lixeiraOuAdmin, async (req, res) => {
 // GET /api/bin/session/current   (?eco_point_id= no simulador)
 // A lixeira pergunta se alguém conectou. Quando `session` deixa de ser null, a
 // conta está ligada a este dispositivo: abra a câmera e reconheça os itens.
-router.get('/session/current', lixeiraOuAdmin, async (req, res) => {
+router.get('/session/current', lixeiraOuUsuario, async (req, res) => {
   if (!req.lixeira.ecopontoId) return res.status(400).json({ error: 'eco_point_id é obrigatório' });
   try {
     const [s] = await db.query(
       `SELECT s.id, s.data_expiracao, u.nome_exibicao, u.nome_completo, u.pontos
          FROM sessoes_lixeira s JOIN usuarios u ON u.email = s.email_usuario
         WHERE s.ecoponto_id = ? AND s.status = 'ativa' AND s.data_expiracao > NOW()
+          AND (?::text IS NULL OR s.email_usuario = ?::text)
         ORDER BY s.data_criacao DESC LIMIT 1`,
-      [req.lixeira.ecopontoId]
+      [req.lixeira.ecopontoId, req.lixeira.soDaConta, req.lixeira.soDaConta]
     );
     if (!s) return res.json({ session: null });
     const [resumo] = await db.query(
@@ -130,15 +167,18 @@ router.post('/session/item', lixeiraOuAdmin, async (req, res) => {
 
 // POST /api/bin/session/end   { session_id }
 // A lixeira encerra a sessão (fim do atendimento). Devolve o resumo do que foi descartado.
-router.post('/session/end', lixeiraOuAdmin, async (req, res) => {
+router.post('/session/end', lixeiraOuUsuario, async (req, res) => {
   if (typeof req.body.session_id !== 'string' || !req.body.session_id)
     return res.status(400).json({ error: 'session_id é obrigatório' });
   try {
+    const eco = eDispositivo(req) ? req.lixeira.ecopontoId : null;
     const rows = await db.query(
       `UPDATE sessoes_lixeira SET status = 'encerrada', data_encerramento = NOW()
-        WHERE id = ? AND status = 'ativa' AND (?::text IS NULL OR ecoponto_id = ?::text)
+        WHERE id = ? AND status = 'ativa'
+          AND (?::text IS NULL OR ecoponto_id = ?::text)
+          AND (?::text IS NULL OR email_usuario = ?::text)
         RETURNING id`,
-      [req.body.session_id, eDispositivo(req) ? req.lixeira.ecopontoId : null, eDispositivo(req) ? req.lixeira.ecopontoId : null]
+      [req.body.session_id, eco, eco, req.lixeira.soDaConta, req.lixeira.soDaConta]
     );
     if (!rows.length) return res.status(404).json({ error: 'Sessão ativa não encontrada' });
     const resumo = await db.query(

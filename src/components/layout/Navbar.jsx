@@ -165,16 +165,15 @@ export default function Navbar() {
                         <QrCode className="w-4 h-4" /> Conectar à lixeira
                       </Link>
                     </DropdownMenuItem>
+                    {/* Fase de teste: a tela da lixeira simulada está aberta a qualquer conta. */}
+                    <DropdownMenuItem asChild>
+                      <Link to="/lixeira" className="cursor-pointer rounded-xl flex items-center gap-2">
+                        <Recycle className="w-4 h-4" /> Simulador da lixeira
+                      </Link>
+                    </DropdownMenuItem>
                     {user.role === "admin" && (
                       <DropdownMenuItem asChild>
-                        <Link to="/lixeira" className="cursor-pointer rounded-xl flex items-center gap-2">
-                          <Recycle className="w-4 h-4" /> Simulador da lixeira
-                        </Link>
-                      </DropdownMenuItem>
-                    )}
-                    {user.role === "admin" && (
-                      <DropdownMenuItem asChild>
-                        <Link to="/confirmar"className="cursor-pointer rounded-xl flex items-center gap-2">
+                        <Link to="/confirmar" className="cursor-pointer rounded-xl flex items-center gap-2">
                           <ScanLine className="w-4 h-4" /> Confirmar descartes
                         </Link>
                       </DropdownMenuItem>

@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Navigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
-import { useAuth } from "@/lib/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -20,7 +18,6 @@ const RENOVAR_EM_MS = 45000;
   A câmera que identifica o eletrônico abre no site, no celular do usuário.
 */
 export default function SimuladorLixeira() {
-  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [ecoponto, setEcoponto] = useState("");
   const [qr, setQr] = useState(null);
@@ -40,7 +37,7 @@ export default function SimuladorLixeira() {
   const { data: atual } = useQuery({
     queryKey: ["bin-atual", ecoponto],
     queryFn: () => base44.bin.currentSession(ecoponto),
-    enabled: !!ecoponto && user?.role === "admin",
+    enabled: !!ecoponto,
     refetchInterval: 2000,
   });
   const sessao = atual?.session || null;
@@ -48,7 +45,7 @@ export default function SimuladorLixeira() {
 
   // QR de pareamento: novo ao escolher a lixeira, a cada ~45 s e quando a conta desconecta.
   useEffect(() => {
-    if (!ecoponto || conectado || user?.role !== "admin") return undefined;
+    if (!ecoponto || conectado) return undefined;
     let ativo = true;
     let timer;
     setErro("");
@@ -60,7 +57,7 @@ export default function SimuladorLixeira() {
       })
       .catch((e) => ativo && setErro(e.message || "Não foi possível gerar o QR Code."));
     return () => { ativo = false; clearTimeout(timer); };
-  }, [ecoponto, conectado, tick, user]);
+  }, [ecoponto, conectado, tick]);
 
   const encerrar = async () => {
     setEncerrando(true);
@@ -73,8 +70,6 @@ export default function SimuladorLixeira() {
       queryClient.invalidateQueries({ queryKey: ["bin-atual", ecoponto] });
     }
   };
-
-  if (user && user.role !== "admin") return <Navigate to="/" replace />;
 
   const link = qr ? `${window.location.origin}/conectar#${qr}` : null;
 
