@@ -130,6 +130,15 @@ const admin = {
   testLLM: () => apiFetch('/api/admin/llm/test', { method: 'POST' }),
 };
 
+// ── Descartes (registro na aba DESCARTE; o servidor calcula os pontos) ──────
+
+const discards = {
+  catalog: () => apiFetch('/api/discards/catalog'),
+  list: (limit) => apiFetch(`/api/discards${limit ? `?limit=${limit}` : ''}`),
+  // { item_code, quantity, eco_point_id? } → { discard, user }
+  create: (data) => apiFetch('/api/discards', { method: 'POST', body: JSON.stringify(data) }),
+};
+
 // ── Integrações (Gemini via backend: POST /api/llm) ────────────────────────
 // A chave do Gemini fica só no servidor (GEMINI_API_KEY), nunca no navegador.
 
@@ -239,6 +248,7 @@ async function uploadFile({ file }) {
 export const base44 = {
   auth,
   admin,
+  discards,
   entities: Object.fromEntries(
     Object.keys(ENTITY_ROUTES).map((name) => [name, createEntityClient(name)])
   ),

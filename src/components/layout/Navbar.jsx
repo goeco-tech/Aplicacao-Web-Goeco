@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Bell, Menu, X, User, LogOut, ShieldCheck, Leaf, Zap, Map, MessageSquare, Trophy, Users, BarChart3, Home, QrCode } from "lucide-react";
+import { Bell, Menu, X, User, LogOut, ShieldCheck, Leaf, Zap, Map, MessageSquare, Trophy, Users, BarChart3, Home, QrCode, Recycle } from "lucide-react";
 import { getLevelInfo } from "@/lib/levels";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -17,6 +17,7 @@ const NAV_LINKS = [
   { label: "Comunidade",  path: "/comunidade",  icon: Users },
   { label: "Impacto",     path: "/impacto",     icon: BarChart3 },
   { label: "Mapa",        path: "/mapa",        icon: Map },
+  { label: "Descarte",    path: "/descarte",    icon: Recycle },
   { label: "Gamificação", path: "/gamificacao", icon: Trophy },
   { label: "Assistente",  path: "/assistente",  icon: Zap },
   { label: "Mensagens",   path: "/mensagens",   icon: MessageSquare },
@@ -37,14 +38,19 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
-    base44.auth.isAuthenticated().then(async (authed) => {
-      if (authed) {
-        const me = await base44.auth.me();
-        setUser(me);
-        const notifs = await base44.entities.Notification.filter({ user_email: me.email, read: false });
-        setUnreadCount(notifs.length);
-      }
-    });
+    const carregar = () =>
+      base44.auth.isAuthenticated().then(async (authed) => {
+        if (authed) {
+          const me = await base44.auth.me();
+          setUser(me);
+          const notifs = await base44.entities.Notification.filter({ user_email: me.email, read: false });
+          setUnreadCount(notifs.length);
+        }
+      });
+    carregar();
+    // A aba Descarte avisa quando pontos/notificações mudam, sem trocar de rota.
+    window.addEventListener("goeco:user-updated", carregar);
+    return () => window.removeEventListener("goeco:user-updated", carregar);
   }, [location.pathname]);
 
   useEffect(() => setMobileOpen(false), [location.pathname]);

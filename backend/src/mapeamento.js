@@ -137,6 +137,21 @@ const MAPA = {
     data_atualizacao: 'updated_date',
   },
 
+  descartes: {
+    id: 'id',
+    email_usuario: 'user_email',
+    codigo_item: 'item_code',
+    item: 'item',
+    categoria: 'category',
+    quantidade: 'quantity',
+    peso_kg: 'weight_kg',
+    pontos: 'points',
+    co2_evitado_kg: 'co2_saved_kg',
+    ecoponto_id: 'eco_point_id',
+    nome_ecoponto: 'eco_point_name',
+    data_criacao: 'created_date',
+  },
+
   recompensas: {
     id: 'id',
     nome: 'name',
