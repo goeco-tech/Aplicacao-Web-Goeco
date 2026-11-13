@@ -9,6 +9,12 @@
       "destination": "/index.html"
     }
   ],
+  "crons": [
+    {
+      "path": "/api/keepalive",
+      "schedule": "0 12 * * *"
+    }
+  ],
   "functions": {
     "api/index.js": {
       "includeFiles": "backend/**",
