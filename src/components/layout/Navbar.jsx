@@ -162,7 +162,7 @@ export default function Navbar() {
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                       <Link to="/qrcode" className="cursor-pointer rounded-xl flex items-center gap-2">
-                        <QrCode className="w-4 h-4" /> QR Code
+                        <QrCode className="w-4 h-4" /> Conectar à lixeira
                       </Link>
                     </DropdownMenuItem>
                     {user.role === "admin" && (

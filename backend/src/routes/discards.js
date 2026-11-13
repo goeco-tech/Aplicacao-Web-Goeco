@@ -7,6 +7,8 @@ const admin = require('../middleware/admin');
 
 const { CATALOGO, MAX_POR_REGISTRO, JANELA_LIXEIRA_MIN, aplicarConfirmacao } = require('../descartes');
 const qrtoken = require('../qrtoken');
+const { identificarImagem } = require('../visao');
+const { registrarItem, SESSAO_MIN } = require('../sessaoItem');
 
 const MAX_PENDENTES = 5;   // por usuário, para não encher o banco de códigos
 const VALIDADE_DIAS = 7;   // depois disso o código expira e não pontua
@@ -47,11 +49,96 @@ const comPrazo = (d) => {
 // GET /api/discards/catalog
 router.get('/catalog', auth, (req, res) => res.json(CATALOGO));
 
-// GET /api/discards/qr-token — QR pessoal para identificar o usuário na lixeira.
-// Vale ~90 s e só serve uma vez; a tela pede outro antes de vencer.
-router.get('/qr-token', auth, (req, res) => {
+// POST /api/discards/bin-connect   { token }
+// O usuário (logado) escaneou o QR que a lixeira mostra. Valida o token (assinado, 60 s,
+// uso único) e abre uma sessão ligando A CONTA DELE àquele dispositivo (ecoponto). Daí em
+// diante a câmera do próprio site (celular) identifica os itens. Uma conta só tem uma
+// sessão ativa e uma lixeira atende uma conta por vez: abrir uma nova encerra as anteriores.
+router.post('/bin-connect', auth, async (req, res) => {
+  const t = qrtoken.verificar(req.body.token);
+  if (!t.ok)
+    return res.status(t.motivo === 'expirado' ? 410 : 400).json({
+      error: t.motivo === 'expirado'
+        ? 'O QR Code da lixeira expirou. Aguarde ele atualizar na tela da lixeira e escaneie de novo.'
+        : 'QR Code inválido. Escaneie o QR Code que aparece na tela da lixeira.',
+    });
+
+  let client;
   try {
-    res.json(qrtoken.gerar(req.user.id));
+    const [eco] = await db.buscar('ecopontos', 'WHERE id = ?', [t.ecopontoId]);
+    if (!eco || eco.active === false) return res.status(404).json({ error: 'Lixeira não encontrada' });
+
+    const id = db.randomUUID();
+    client = await db.pool.connect();
+    await client.query('BEGIN');
+    await client.query(
+      `UPDATE sessoes_lixeira SET status = 'encerrada', data_encerramento = NOW()
+        WHERE status = 'ativa' AND (email_usuario = $1 OR ecoponto_id = $2)`,
+      [req.user.email, eco.id]
+    );
+    let sessao;
+    try {
+      // `nonce` é único: o mesmo QR (foto, print) não abre uma segunda sessão.
+      ({ rows: [sessao] } = await client.query(
+        `INSERT INTO sessoes_lixeira (id, email_usuario, ecoponto_id, nonce, data_expiracao)
+         VALUES ($1,$2,$3,$4, NOW() + INTERVAL '${SESSAO_MIN} minutes')
+         RETURNING id, data_expiracao`,
+        [id, req.user.email, eco.id, t.nonce]
+      ));
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      client.release();
+      client = null;
+      if (err.code === '23505')
+        return res.status(409).json({ error: 'Este QR Code já foi usado. Aguarde ele atualizar na tela da lixeira e escaneie de novo.' });
+      throw err;
+    }
+    await client.query('COMMIT');
+    // Pool de 1 conexão na Vercel: soltar antes de responder (senão 504).
+    client.release();
+    client = null;
+
+    res.status(201).json({ ok: true, session: { id: sessao.id, expires_at: sessao.data_expiracao, eco_point_name: eco.name } });
+  } catch (err) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    falhaInterna(req, res, err);
+  } finally {
+    if (client) client.release();
+  }
+});
+
+// POST /api/discards/bin-session/identify   { image: "data:image/jpeg;base64,..." }
+// A câmera do site (celular) manda a foto; o Gemini identifica o eletrônico. Só quem está
+// conectado a uma lixeira pode usar (cada identificação gasta uma chamada paga ao Gemini).
+router.post('/bin-session/identify', auth, async (req, res) => {
+  try {
+    const ativa = await db.query(
+      `SELECT 1 FROM sessoes_lixeira WHERE email_usuario = ? AND status = 'ativa' AND data_expiracao > NOW()`,
+      [req.user.email]
+    );
+    if (!ativa.length)
+      return res.status(410).json({ error: 'Você não está conectado a uma lixeira. Escaneie o QR Code da lixeira.' });
+    const r = await identificarImagem(req.body.image, `usuario:${req.user.id}`);
+    if (!r.ok) return res.status(r.status).json({ error: r.error });
+    res.json(r.dados);
+  } catch (err) {
+    falhaInterna(req, res, err);
+  }
+});
+
+// POST /api/discards/bin-session/item   { item_code, quantity? }
+// O usuário confirmou o objeto identificado: cadastra o descarte (já confirmado) na conta
+// conectada à lixeira, soma os pontos e renova a sessão.
+router.post('/bin-session/item', auth, async (req, res) => {
+  const entrada = CATALOGO.find((c) => c.code === req.body.item_code);
+  if (!entrada) return res.status(400).json({ error: 'Tipo de item inválido' });
+  const qtd = Number(req.body.quantity ?? 1);
+  if (!Number.isInteger(qtd) || qtd < 1 || qtd > MAX_POR_REGISTRO)
+    return res.status(400).json({ error: `Quantidade deve ser de 1 a ${MAX_POR_REGISTRO}` });
+  try {
+    const r = await registrarItem({ email: req.user.email, entrada, qtd, quem: `usuario:${req.user.email}` });
+    if (!r.ok) return res.status(r.status).json({ error: r.error });
+    res.status(201).json(r.body);
   } catch (err) {
     falhaInterna(req, res, err);
   }

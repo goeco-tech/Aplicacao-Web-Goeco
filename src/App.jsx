@@ -14,7 +14,7 @@ import Marketplace from '@/pages/Marketplace';
 import ProductDetail from '@/pages/ProductDetail';
 import MapPage from '@/pages/MapPage';
 import Messages from '@/pages/Messages';
-import QRCodePage from '@/pages/QRCode';
+import ConectarLixeira from '@/pages/ConectarLixeira';
 import Profile from '@/pages/Profile';
 import Notifications from '@/pages/Notifications';
 import PublicProfile from '@/pages/PublicProfile';
@@ -26,7 +26,6 @@ import Admin from '@/pages/Admin';
 import Descarte from '@/pages/Descarte';
 import ConfirmarDescarte from '@/pages/ConfirmarDescarte';
 import SimuladorLixeira from '@/pages/SimuladorLixeira';
-import QrInfo from '@/pages/QrInfo';
 
 // Liga o tema Aurora (src/aurora.css) em toda rota menos /login, que mantém o
 // visual original. A classe vai no <html> porque os portais do Radix (menus,
@@ -59,9 +58,9 @@ const AuthenticatedApp = () => {
   }
 
   if (!isAuthenticated) {
-    // Guarda o destino (ex.: /descarte?ecoponto=...) para voltar a ele depois do
-    // login: quem escaneia o QR da lixeira sem estar logado não pode se perder.
-    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
+    // Guarda o destino (ex.: /conectar#<token do QR da lixeira>) para voltar a ele depois
+    // do login: quem escaneia o QR da lixeira sem estar logado não pode se perder.
+    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}${location.hash}` }} />;
   }
 
   return (
@@ -76,9 +75,9 @@ const AuthenticatedApp = () => {
         <Route path="/descarte" element={<Descarte />} />
         <Route path="/confirmar" element={<ConfirmarDescarte />} />
         <Route path="/lixeira" element={<SimuladorLixeira />} />
-        <Route path="/qr" element={<QrInfo />} />
+        <Route path="/conectar" element={<ConectarLixeira />} />
         <Route path="/mensagens" element={<Messages />} />
-        <Route path="/qrcode" element={<QRCodePage />} />
+        <Route path="/qrcode" element={<ConectarLixeira />} />
         <Route path="/perfil" element={<Profile />} />
         <Route path="/notificacoes" element={<Notifications />} />
         <Route path="/usuario" element={<PublicProfile />} />

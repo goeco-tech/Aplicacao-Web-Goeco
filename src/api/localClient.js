@@ -138,11 +138,14 @@ const discards = {
   // { item_code, quantity, eco_point_id? } → { discard } (nasce 'pendente', com `code` para o QR)
   create: (data) => apiFetch('/api/discards', { method: 'POST', body: JSON.stringify(data) }),
   cancel: (id) => apiFetch(`/api/discards/${id}`, { method: 'DELETE' }),
-  // QR pessoal para a lixeira: { token, expires_in } (assinado, vale ~90 s, uso único).
-  qrToken: () => apiFetch('/api/discards/qr-token'),
-  // Sessão da lixeira (aberta quando a lixeira lê o QR): { session: null | { active, items, ... } }
+  // Conecta a conta à lixeira cujo QR foi escaneado (token do QR da lixeira) e abre a sessão.
+  binConnect: (token) => apiFetch('/api/discards/bin-connect', { method: 'POST', body: JSON.stringify({ token }) }),
+  // Sessão da lixeira da conta: { session: null | { active, eco_point_name, items, total_points, ... } }
   binSession: () => apiFetch('/api/discards/bin-session'),
   endBinSession: () => apiFetch('/api/discards/bin-session/end', { method: 'POST' }),
+  // Com a conta conectada, a câmera do site identifica o objeto e cadastra o descarte.
+  binIdentify: (image) => apiFetch('/api/discards/bin-session/identify', { method: 'POST', body: JSON.stringify({ image }) }),
+  binItem: (data) => apiFetch('/api/discards/bin-session/item', { method: 'POST', body: JSON.stringify(data) }),
   // Somente admin: conferir e confirmar o código lido do QR no ecoponto.
   lookup: (code) => apiFetch(`/api/discards/lookup/${encodeURIComponent(code)}`),
   confirm: (code) => apiFetch('/api/discards/confirm', { method: 'POST', body: JSON.stringify({ code }) }),
@@ -154,10 +157,9 @@ const bin = {
   ecopoints: () => apiFetch('/api/bin/ecopoints'),
   // Devolve { key } uma única vez; no servidor fica só o hash.
   createKey: (id) => apiFetch(`/api/bin/ecopoints/${id}/key`, { method: 'POST' }),
-  // Simulador da lixeira (admin + webcam): 1) lê o QR e abre a sessão, 2) identifica e registra itens.
-  sessionStart: (data) => apiFetch('/api/bin/session/start', { method: 'POST', body: JSON.stringify(data) }),
-  identify: (data) => apiFetch('/api/bin/identify', { method: 'POST', body: JSON.stringify(data) }),
-  sessionItem: (data) => apiFetch('/api/bin/session/item', { method: 'POST', body: JSON.stringify(data) }),
+  // Tela da lixeira (simulador, admin): QR de pareamento, sessão conectada e encerramento.
+  pairing: (ecoPointId) => apiFetch('/api/bin/pairing', { method: 'POST', body: JSON.stringify({ eco_point_id: ecoPointId }) }),
+  currentSession: (ecoPointId) => apiFetch(`/api/bin/session/current?eco_point_id=${encodeURIComponent(ecoPointId)}`),
   sessionEnd: (data) => apiFetch('/api/bin/session/end', { method: 'POST', body: JSON.stringify(data) }),
 };
 

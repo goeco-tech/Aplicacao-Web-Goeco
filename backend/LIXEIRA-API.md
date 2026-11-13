@@ -2,77 +2,66 @@
 
 Como a lixeira (ecoponto) se conecta ao GO-ECO.
 
-## Fluxo
+## Fluxo principal: a lixeira mostra um QR, o celular conecta e a câmera abre no site
 
-1. Cada lixeira tem um **QR Code fixo** que abre `https://<site>/descarte?ecoponto=<id>`.
-   Gere e baixe em **Administração → Lixeiras**.
-2. O usuário escaneia, faz login se precisar (o site volta para o ecoponto depois do login),
-   escolhe o item e a quantidade e clica em **Registrar descarte**. O descarte fica **pendente**.
-3. Ele deposita o item. A lixeira reconhece e chama `POST /api/bin/recognize`.
-4. O servidor casa o item com o descarte pendente daquele ecoponto, confirma, soma os pontos
-   e atualiza o perfil. A tela do usuário atualiza sozinha (consulta a cada 3 s).
+1. **A lixeira mostra um QR Code** na tela dela. O conteúdo é um link `https://<site>/conectar#<token>`.
+   O token vem de `POST /api/bin/pairing` (veja abaixo), vale 60 s e só conecta uma conta, então a lixeira
+   troca de QR sozinha (a cada ~45 s e depois que alguém conecta).
+2. **O usuário escaneia com o celular**, com a câmera comum ou com o botão "Escanear QR Code" da página
+   *Conectar à lixeira*. Se não estiver logado, faz login e volta (o `#token` é preservado).
+   O site chama `POST /api/discards/bin-connect` e **liga a conta àquele dispositivo** (uma sessão de 5 min).
+3. **A lixeira percebe a conexão** consultando `GET /api/bin/session/current`. Quando `session` deixa de ser `null`,
+   mostra "Conectado: <nome>".
+4. **A câmera abre no próprio site**, no celular. O usuário mostra o item, o Gemini identifica (nome, marca,
+   categoria, confiança, risco, materiais, como descartar, pontos, CO₂ e peso) e ele confirma.
+   O descarte é cadastrado **já confirmado** na conta conectada, e os pontos entram na hora. Pode repetir para mais itens.
+5. **Encerrar**: o usuário se desconecta pelo site, a lixeira chama `POST /api/bin/session/end`, ou a sessão
+   expira sozinha após 5 minutos sem itens.
 
-## Autenticação
+Regras: uma conta só tem uma sessão ativa; uma lixeira atende uma conta por vez (conectar de novo encerra a
+anterior); o QR é de uso único (o `nonce` é único no banco), então foto ou print dele não abre outra sessão.
 
-Cada lixeira usa uma chave (`lx_...`) gerada em **Administração → Lixeiras → Gerar chave**.
-Ela aparece uma única vez; no banco fica só o hash. Gerar outra desativa a anterior.
-Envie no cabeçalho `X-Bin-Key`. Grave a chave no dispositivo, nunca no navegador nem no código público.
+### Endpoints da lixeira (cabeçalho `X-Bin-Key`)
 
-## `POST /api/bin/recognize`
+Cada lixeira usa uma chave (`lx_...`) gerada em **Administração → Lixeiras → Gerar chave**. Ela aparece uma única
+vez; no banco fica só o hash. Gerar outra desativa a anterior. Grave a chave no dispositivo, nunca no navegador.
 
-```
-POST /api/bin/recognize
-X-Bin-Key: lx_...
-Content-Type: application/json
+- `POST /api/bin/pairing` → `{ "token": "GOECO-L....", "expires_in": 60 }`. Mostre o QR com `https://<site>/conectar#<token>`.
+- `GET /api/bin/session/current` → `{ "session": null }` ou
+  `{ "session": { "id", "expires_at", "user": { "name", "total_points" }, "items", "points" } }`.
+- `POST /api/bin/session/end` com `{ "session_id" }` → `{ "ok": true, "items", "points" }`.
 
-{ "item_code": "celular", "quantity": 1 }
-```
+### Endpoints do usuário logado (site)
 
-`item_code`: `pilha`, `carregador`, `celular`, `tablet`, `notebook`, `desktop`, `monitor`,
-`tv`, `impressora`, `console`. `quantity` é opcional (padrão 1, máximo 20).
+- `POST /api/discards/bin-connect` com `{ "token" }` (o token ou o link inteiro do QR). `410` expirado, `409` já usado,
+  `400` inválido, `404` lixeira inexistente.
+- `POST /api/discards/bin-session/identify` com `{ "image": "data:image/jpeg;base64,..." }`. Só com sessão ativa (`410`
+  caso contrário, sem gastar o Gemini). Não registra nada.
+- `POST /api/discards/bin-session/item` com `{ "item_code", "quantity" }` cadastra o descarte na conta conectada.
+- `GET /api/discards/bin-session` acompanha a sessão e os itens; `POST /api/discards/bin-session/end` desconecta.
 
-| Status | Significado |
-| --- | --- |
-| `200` | Reconhecimento registrado. `confirmed: true` quando completou a quantidade declarada e os pontos foram liberados. |
-| `400` | `item_code` ou `quantity` inválidos (a resposta lista os códigos válidos). |
-| `401` | Chave ausente ou inválida. |
-| `404` | Nenhum descarte pendente desse item nesta lixeira. Ninguém registrou (ou já passou da janela). |
+`item_code`: `pilha`, `carregador`, `celular`, `tablet`, `notebook`, `desktop`, `monitor`, `tv`, `impressora`, `console`.
 
-Resposta de sucesso: `{ "ok": true, "discard_id": "...", "recognized": 1, "expected": 1, "confirmed": true }`
+## Alternativa: lixeira com câmera própria
 
-## Regras
+Se o dispositivo tiver câmera, ele pode identificar e cadastrar sozinho, depois da conexão do passo 2:
 
-- Só entram descartes registrados **nos últimos 30 minutos** (`JANELA_LIXEIRA_MIN` em `src/descartes.js`).
-- O item reconhecido precisa ser **igual ao declarado**; se o usuário registrou "celular" e a lixeira
-  reconhece "notebook", não há confirmação e ninguém recebe pontos.
-- Se houver vários descartes pendentes do mesmo item, vale o **mais antigo** (fila).
-- Quantidade maior que 1: a lixeira chama a API a cada item (ou informa `quantity`); os pontos só
-  entram quando o total declarado for reconhecido.
-- Descartes que a lixeira não confirmou podem ser confirmados manualmente por um admin em **Confirmar descartes**.
+- `POST /api/bin/identify` com `{ "image": "data:image/jpeg;base64,..." }` (mesma análise do site; não registra nada).
+- `POST /api/bin/session/item` com `{ "session_id", "item_code", "quantity" }` (só em sessões do próprio ecoponto).
 
-## Fluxo B (sessão): a lixeira lê o QR primeiro e reconhece os itens depois
+## Outro fluxo: o usuário registra no site e a lixeira confirma
 
-1. **Ler o QR.** A câmera lê o **QR pessoal** do usuário (página "QR Code" do site; assinado, vale 90 s, uso único).
-   `POST /api/bin/session/start` com `{ "qr": "GOECO-U...." }` (cabeçalho `X-Bin-Key`) identifica a conta e abre uma
-   **sessão** de 5 minutos. O site do usuário passa a mostrar "QR lido, você está conectado à lixeira X".
-   Erros: `400` QR inválido, `410` QR expirado, `409` QR já lido.
-2. **Identificar o item.** `POST /api/bin/identify` com `{ "image": "data:image/jpeg;base64,..." }`. O Gemini identifica
-   o objeto e a resposta traz todas as informações (nome, marca, categoria, confiança, risco, materiais, como descartar)
-   mais pontos, CO₂ e peso do catálogo. Não registra nada.
-3. **Cadastrar.** O usuário confirma o objeto na tela da lixeira e ela chama `POST /api/bin/session/item` com
-   `{ "session_id": "...", "item_code": "celular", "quantity": 1 }`. O descarte nasce **já confirmado** na conta
-   da sessão, soma os pontos e renova o prazo da sessão. Erro `410`: sessão encerrada ou expirada, leia o QR de novo.
-   Repita 2 e 3 para mais itens.
-4. **Encerrar.** `POST /api/bin/session/end` com `{ "session_id": "..." }` devolve o resumo (itens e pontos).
-   O usuário também pode se desconectar pelo site, e a sessão expira sozinha após 5 minutos sem itens.
-
-Regras: uma conta só tem uma sessão ativa; uma lixeira atende uma conta por vez (abrir uma sessão nova encerra as
-anteriores); uma lixeira só mexe em sessões do próprio ecoponto.
-
-Para testar com a webcam do computador, entre como admin e abra **Simulador da lixeira** (`/lixeira`).
-No simulador o ecoponto é escolhido na tela e a autenticação é o login de admin, em vez da chave.
+Cada ecoponto também tem um QR fixo (baixe em **Administração → Lixeiras**) que abre `/descarte?ecoponto=<id>`.
+O usuário registra o item (fica pendente) e a lixeira confirma com `POST /api/bin/recognize`
+(`{ "item_code", "quantity" }`, cabeçalho `X-Bin-Key`): `200` reconhecido (`confirmed: true` ao completar a
+quantidade), `404` sem descarte pendente do item nesta lixeira (janela de 30 min), `400`/`401` inválidos.
+O item reconhecido precisa ser igual ao declarado. Descartes não confirmados podem ser confirmados por um admin
+em **Confirmar descartes**.
 
 ## Testar sem o hardware
+
+Entre como admin e abra **Tela da lixeira (simulador)** (`/lixeira`): ela mostra o QR e acompanha a conta conectada.
+No celular, outra conta escaneia o QR e usa a câmera do site. Também dá para simular a lixeira com chave:
 
 ```
 node backend/scripts/simular-lixeira.js <chave> celular 1 https://seu-site.vercel.app

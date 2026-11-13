@@ -19,9 +19,9 @@ import { motion, AnimatePresence } from "framer-motion";
 
 const PASSOS = [
   "Separe o equipamento e apague seus dados pessoais",
-  "Escaneie o QR Code da lixeira: o site abre já nesse ecoponto",
-  "Registre o item aqui e deposite-o na lixeira",
-  "A lixeira reconhece o item e seus pontos entram automaticamente",
+  "Escaneie o QR Code da tela da lixeira: sua conta é conectada àquele dispositivo",
+  "A câmera abre aqui no site: mostre o item e confira as informações identificadas",
+  "Confirme e o descarte é cadastrado, com os pontos entrando na hora",
 ];
 
 const STATUS = {
@@ -155,7 +155,7 @@ export default function Descarte() {
             <Link to="/mapa"><MapPin className="w-4 h-4" /> Ver ecopontos</Link>
           </Button>
           <Button asChild variant="outline" className="rounded-xl gap-2">
-            <Link to="/qrcode"><QrCode className="w-4 h-4" /> Meu QR Code</Link>
+            <Link to="/conectar"><QrCode className="w-4 h-4" /> Conectar à lixeira</Link>
           </Button>
         </div>
       </motion.div>
