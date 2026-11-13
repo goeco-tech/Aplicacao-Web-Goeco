@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Camera, ScanLine, Loader2, CheckCircle2, AlertTriangle, RefreshCw, Leaf, Scale, Trophy, ArrowLeft, QrCode, Recycle,
+  Camera, ScanLine, Loader2, CheckCircle2, AlertTriangle, RefreshCw, Leaf, Scale, Trophy, ArrowLeft, QrCode, Recycle, Wifi, LogOut,
 } from "lucide-react";
 
 const PREFIXO_QR = "GOECO-U.";
@@ -32,6 +32,14 @@ function capturarQuadro(video, larguraMax = 800) {
   return canvas.toDataURL("image/jpeg", 0.85);
 }
 
+/*
+  Ordem da lixeira:
+    qr         → a câmera procura o QR pessoal; ao ler, identifica a conta e abre a sessão
+    objeto     → conectado: mostre o item e clique em identificar
+    analisando → o Gemini analisa a foto
+    resultado  → informações do objeto; confirmar cadastra o descarte na conta conectada
+    registrado → pontos entraram; volta para "objeto" (mais itens) ou encerra a sessão
+*/
 export default function SimuladorLixeira() {
   const { user } = useAuth();
   const videoRef = useRef(null);
@@ -39,14 +47,16 @@ export default function SimuladorLixeira() {
   const [cameraPronta, setCameraPronta] = useState(false);
   const [erroCamera, setErroCamera] = useState("");
 
-  const [etapa, setEtapa] = useState("camera"); // camera | analisando | resultado | qr | concluido
+  const [etapa, setEtapa] = useState("qr");
   const [ecoponto, setEcoponto] = useState("");
+  const [sessao, setSessao] = useState(null); // { id, userName, pontosSessao, itens }
   const [foto, setFoto] = useState(null);
   const [analise, setAnalise] = useState(null);
   const [quantidade, setQuantidade] = useState("1");
+  const [registrando, setRegistrando] = useState(false);
+  const [ultimo, setUltimo] = useState(null); // último item registrado
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState(""); // mensagem durante a leitura do QR
-  const [concluido, setConcluido] = useState(null);
 
   const { data: ecopontos = [] } = useQuery({
     queryKey: ["ecopoints-ativos"],
@@ -56,7 +66,7 @@ export default function SimuladorLixeira() {
     if (!ecoponto && ecopontos.length) setEcoponto(ecopontos[0].id);
   }, [ecopontos, ecoponto]);
 
-  // Uma única webcam para as duas etapas (objeto e QR): liga ao abrir, desliga ao sair.
+  // Uma única webcam para as duas coisas (QR e objeto): liga ao abrir, desliga ao sair.
   useEffect(() => {
     if (!navigator.mediaDevices?.getUserMedia) {
       setErroCamera("O navegador não liberou a câmera. Use HTTPS (ou localhost) e um navegador atual.");
@@ -79,38 +89,20 @@ export default function SimuladorLixeira() {
     return () => { ativo = false; stream?.getTracks().forEach((t) => t.stop()); };
   }, [tentativaCamera]);
 
-  const recomecar = useCallback(() => {
-    setEtapa("camera");
+  const voltarParaQr = useCallback((mensagem = "") => {
+    setEtapa("qr");
+    setSessao(null);
     setFoto(null);
     setAnalise(null);
     setQuantidade("1");
+    setUltimo(null);
     setErro("");
-    setAviso("");
-    setConcluido(null);
+    setAviso(mensagem);
   }, []);
 
-  const identificar = async () => {
-    const imagem = capturarQuadro(videoRef.current);
-    if (!imagem) { setErro("A câmera ainda não está pronta."); return; }
-    setErro("");
-    setFoto(imagem);
-    setEtapa("analisando");
-    try {
-      const r = await base44.bin.identify({ image: imagem, eco_point_id: ecoponto || undefined });
-      setAnalise(r);
-      setEtapa("resultado");
-    } catch (e) {
-      setErro(e.message || "Falha ao identificar o objeto.");
-      setEtapa("camera");
-    }
-  };
-
-  const qtd = Number(quantidade);
-  const qtdValida = Number.isInteger(qtd) && qtd >= 1 && qtd <= 20;
-
-  // Etapa do QR: procura o QR pessoal nos quadros da mesma webcam e, ao achar, registra o descarte.
+  // ── 1) QR: procura o QR pessoal nos quadros da webcam e abre a sessão da conta ──
   useEffect(() => {
-    if (etapa !== "qr" || !analise?.item_code) return undefined;
+    if (etapa !== "qr" || !ecoponto) return undefined;
     let ativo = true;
     let ocupado = false;
     const canvas = document.createElement("canvas");
@@ -129,17 +121,13 @@ export default function SimuladorLixeira() {
       if (!achado.data.startsWith(PREFIXO_QR)) { setAviso("Esse QR Code não é do GO-ECO. Use o QR da página \"QR Code\"."); return; }
 
       ocupado = true;
-      setAviso("QR Code lido. Registrando descarte...");
+      setAviso("QR Code lido. Identificando a conta...");
       try {
-        const r = await base44.bin.checkin({
-          qr: achado.data,
-          item_code: analise.item_code,
-          quantity: qtd,
-          eco_point_id: ecoponto || undefined,
-        });
+        const r = await base44.bin.sessionStart({ qr: achado.data, eco_point_id: ecoponto });
         if (!ativo) return;
-        setConcluido(r);
-        setEtapa("concluido");
+        setSessao({ id: r.session.id, userName: r.user.name, pontosSessao: 0, itens: 0 });
+        setAviso("");
+        setEtapa("objeto");
       } catch (e) {
         if (!ativo) return;
         setAviso(e.message);
@@ -149,18 +137,80 @@ export default function SimuladorLixeira() {
       }
     }, 250);
     return () => { ativo = false; clearInterval(id); };
-  }, [etapa, analise, qtd, ecoponto]);
+  }, [etapa, ecoponto]);
 
-  // Depois de concluído, a lixeira volta sozinha para o próximo usuário.
+  // ── 2) Objeto ──
+  const identificar = async () => {
+    const imagem = capturarQuadro(videoRef.current);
+    if (!imagem) { setErro("A câmera ainda não está pronta."); return; }
+    setErro("");
+    setFoto(imagem);
+    setEtapa("analisando");
+    try {
+      const r = await base44.bin.identify({ image: imagem, eco_point_id: ecoponto || undefined });
+      setAnalise(r);
+      setEtapa("resultado");
+    } catch (e) {
+      setErro(e.message || "Falha ao identificar o objeto.");
+      setEtapa("objeto");
+    }
+  };
+
+  const qtd = Number(quantidade);
+  const qtdValida = Number.isInteger(qtd) && qtd >= 1 && qtd <= 20;
+
+  // Confirmar o objeto: cadastra o descarte na conta da sessão.
+  const confirmarObjeto = async () => {
+    if (!analise?.item_code || !qtdValida || registrando) return;
+    setRegistrando(true);
+    setErro("");
+    try {
+      const r = await base44.bin.sessionItem({
+        session_id: sessao.id,
+        item_code: analise.item_code,
+        quantity: qtd,
+        eco_point_id: ecoponto || undefined,
+      });
+      setUltimo(r);
+      setSessao((s) => ({ ...s, pontosSessao: s.pontosSessao + r.points, itens: s.itens + 1 }));
+      setEtapa("registrado");
+    } catch (e) {
+      if (/Sessão encerrada|expirada/i.test(e.message)) voltarParaQr(e.message);
+      else setErro(e.message);
+    } finally {
+      setRegistrando(false);
+    }
+  };
+
+  const proximoItem = useCallback(() => {
+    setEtapa("objeto");
+    setFoto(null);
+    setAnalise(null);
+    setQuantidade("1");
+    setUltimo(null);
+    setErro("");
+  }, []);
+
+  const encerrarSessao = async () => {
+    try {
+      await base44.bin.sessionEnd({ session_id: sessao.id, eco_point_id: ecoponto || undefined });
+    } catch {
+      // já encerrada ou expirada: o resultado para a lixeira é o mesmo
+    }
+    voltarParaQr();
+  };
+
+  // Depois de registrar, volta sozinha para o próximo item.
   useEffect(() => {
-    if (etapa !== "concluido") return undefined;
-    const t = setTimeout(recomecar, 12000);
+    if (etapa !== "registrado") return undefined;
+    const t = setTimeout(proximoItem, 5000);
     return () => clearTimeout(t);
-  }, [etapa, recomecar]);
+  }, [etapa, proximoItem]);
 
   if (user && user.role !== "admin") return <Navigate to="/" replace />;
 
   const pontosTotal = analise?.catalog && qtdValida ? analise.catalog.points * qtd : 0;
+  const conectado = !!sessao;
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
@@ -169,7 +219,7 @@ export default function SimuladorLixeira() {
           <Recycle className="w-6 h-6 text-primary" /> Simulador da lixeira
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Usa a webcam como a câmera da lixeira: identifica o objeto, mostra as informações e, depois da confirmação, lê o QR Code do usuário para registrar o descarte.
+          Usa a webcam como a câmera da lixeira. Primeiro lê o QR Code do usuário (conecta a conta); depois identifica o item e cadastra o descarte nessa conta.
         </p>
       </div>
 
@@ -198,10 +248,15 @@ export default function SimuladorLixeira() {
                 <div className="w-1/2 aspect-square rounded-2xl border-4 border-emerald-400/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
               </div>
             )}
-            {etapa === "analisando" && (
+            {(etapa === "analisando" || registrando) && (
               <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-2 text-white">
                 <Loader2 className="w-8 h-8 animate-spin" />
-                <p className="text-sm">Identificando o objeto...</p>
+                <p className="text-sm">{registrando ? "Cadastrando o descarte..." : "Identificando o objeto..."}</p>
+              </div>
+            )}
+            {conectado && (
+              <div className="absolute top-3 left-3 flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-xs text-white">
+                <Wifi className="w-3.5 h-3.5 text-emerald-400" /> Conectado: {sessao.userName}
               </div>
             )}
           </CardContent>
@@ -210,11 +265,13 @@ export default function SimuladorLixeira() {
         {/* Painel da etapa */}
         <Card>
           <CardContent className="p-6 space-y-4">
-            {etapa === "camera" && (
+            {etapa === "qr" && (
               <>
                 <div>
-                  <h2 className="font-space font-semibold text-lg">1. Mostre o objeto à câmera</h2>
-                  <p className="text-xs text-muted-foreground mt-1">Segure um eletrônico (celular, carregador, pilha...) bem visível e iluminado e clique em identificar.</p>
+                  <h2 className="font-space font-semibold text-lg flex items-center gap-2"><QrCode className="w-5 h-5 text-primary" /> 1. Mostre o QR Code</h2>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Peça para o usuário abrir a página <strong>QR Code</strong> do GO-ECO no celular e mostrar à câmera. A lixeira identifica a conta e o site do usuário mostra que ele está conectado.
+                  </p>
                 </div>
                 <div className="space-y-1.5">
                   <Label>Lixeira simulada</Label>
@@ -225,10 +282,41 @@ export default function SimuladorLixeira() {
                     </SelectContent>
                   </Select>
                 </div>
+                <div className="flex items-center gap-3 rounded-xl bg-primary/10 p-4">
+                  <ScanLine className="w-5 h-5 text-primary animate-pulse" />
+                  <p className="text-sm">{aviso || (cameraPronta ? "Procurando QR Code..." : "Abrindo a câmera...")}</p>
+                </div>
+              </>
+            )}
+
+            {conectado && etapa !== "qr" && (
+              <div className="flex items-center justify-between rounded-xl bg-primary/10 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground">Conta conectada</p>
+                  <p className="font-semibold truncate">{sessao.userName}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-muted-foreground">{sessao.itens} {sessao.itens === 1 ? "item" : "itens"} nesta sessão</p>
+                  <p className="font-space font-bold text-primary">+{sessao.pontosSessao} pts</p>
+                </div>
+              </div>
+            )}
+
+            {etapa === "objeto" && (
+              <>
+                <div>
+                  <h2 className="font-space font-semibold text-lg">2. Mostre o item à câmera</h2>
+                  <p className="text-xs text-muted-foreground mt-1">Segure um eletrônico (celular, carregador, pilha...) bem visível e iluminado e clique em identificar.</p>
+                </div>
                 {erro && <p className="flex items-start gap-2 text-sm text-destructive"><AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" /> {erro}</p>}
-                <Button className="w-full rounded-xl gap-2" disabled={!cameraPronta} onClick={identificar}>
-                  <Camera className="w-4 h-4" /> Identificar objeto
-                </Button>
+                <div className="flex gap-2">
+                  <Button className="flex-1 rounded-xl gap-2" disabled={!cameraPronta} onClick={identificar}>
+                    <Camera className="w-4 h-4" /> Identificar objeto
+                  </Button>
+                  <Button variant="outline" className="rounded-xl gap-2" onClick={encerrarSessao}>
+                    <LogOut className="w-4 h-4" /> Encerrar
+                  </Button>
+                </div>
               </>
             )}
 
@@ -309,50 +397,39 @@ export default function SimuladorLixeira() {
                   </div>
                 )}
 
+                {erro && <p className="flex items-start gap-2 text-sm text-destructive"><AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" /> {erro}</p>}
+
                 <div className="flex gap-2">
-                  <Button variant="outline" className="rounded-xl gap-2" onClick={recomecar}>
+                  <Button variant="outline" className="rounded-xl gap-2" disabled={registrando} onClick={proximoItem}>
                     <ArrowLeft className="w-4 h-4" /> Refazer
                   </Button>
                   {analise.accepted && (
-                    <Button className="flex-1 rounded-xl gap-2" disabled={!qtdValida} onClick={() => { setAviso(""); setEtapa("qr"); }}>
-                      <CheckCircle2 className="w-4 h-4" /> Confirmar objeto
+                    <Button className="flex-1 rounded-xl gap-2" disabled={!qtdValida || registrando} onClick={confirmarObjeto}>
+                      <CheckCircle2 className="w-4 h-4" /> Confirmar objeto e cadastrar
                     </Button>
                   )}
                 </div>
               </>
             )}
 
-            {etapa === "qr" && analise && (
-              <>
-                <div>
-                  <h2 className="font-space font-semibold text-lg flex items-center gap-2"><QrCode className="w-5 h-5 text-primary" /> 2. Mostre o QR Code</h2>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Objeto confirmado: {qtd}x {analise.item_name || analise.catalog.item} (+{pontosTotal} pontos). Peça para o usuário abrir a página <strong>QR Code</strong> do GO-ECO no celular e mostrar à câmera.
-                  </p>
-                </div>
-                <div className="flex items-center gap-3 rounded-xl bg-primary/10 p-4">
-                  <ScanLine className="w-5 h-5 text-primary animate-pulse" />
-                  <p className="text-sm">{aviso || "Procurando QR Code..."}</p>
-                </div>
-                <Button variant="outline" className="rounded-xl gap-2" onClick={() => { setAviso(""); setEtapa("resultado"); }}>
-                  <ArrowLeft className="w-4 h-4" /> Voltar
-                </Button>
-              </>
-            )}
-
-            {etapa === "concluido" && concluido && (
+            {etapa === "registrado" && ultimo && (
               <div className="text-center py-4 space-y-3">
                 <CheckCircle2 className="w-12 h-12 text-primary mx-auto" />
-                <h2 className="font-space font-bold text-xl">Descarte registrado!</h2>
+                <h2 className="font-space font-bold text-xl">Descarte cadastrado!</h2>
                 <p className="text-sm">
-                  <strong>{concluido.user.name}</strong> recebeu <strong className="text-primary">+{concluido.points} pontos</strong> por {concluido.quantity}x {concluido.item}.
+                  <strong>{ultimo.user.name}</strong> recebeu <strong className="text-primary">+{ultimo.points} pontos</strong> por {ultimo.quantity}x {ultimo.item}.
                 </p>
-                {concluido.user.total_points != null && (
-                  <p className="text-xs text-muted-foreground">Total do usuário: {concluido.user.total_points} pontos</p>
+                {ultimo.user.total_points != null && (
+                  <p className="text-xs text-muted-foreground">Total do usuário: {ultimo.user.total_points} pontos</p>
                 )}
-                <Button className="rounded-xl gap-2" onClick={recomecar}>
-                  <RefreshCw className="w-4 h-4" /> Próximo descarte
-                </Button>
+                <div className="flex justify-center gap-2">
+                  <Button className="rounded-xl gap-2" onClick={proximoItem}>
+                    <Camera className="w-4 h-4" /> Outro item
+                  </Button>
+                  <Button variant="outline" className="rounded-xl gap-2" onClick={encerrarSessao}>
+                    <LogOut className="w-4 h-4" /> Encerrar sessão
+                  </Button>
+                </div>
               </div>
             )}
           </CardContent>

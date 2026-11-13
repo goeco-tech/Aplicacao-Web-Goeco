@@ -140,6 +140,9 @@ const discards = {
   cancel: (id) => apiFetch(`/api/discards/${id}`, { method: 'DELETE' }),
   // QR pessoal para a lixeira: { token, expires_in } (assinado, vale ~90 s, uso único).
   qrToken: () => apiFetch('/api/discards/qr-token'),
+  // Sessão da lixeira (aberta quando a lixeira lê o QR): { session: null | { active, items, ... } }
+  binSession: () => apiFetch('/api/discards/bin-session'),
+  endBinSession: () => apiFetch('/api/discards/bin-session/end', { method: 'POST' }),
   // Somente admin: conferir e confirmar o código lido do QR no ecoponto.
   lookup: (code) => apiFetch(`/api/discards/lookup/${encodeURIComponent(code)}`),
   confirm: (code) => apiFetch('/api/discards/confirm', { method: 'POST', body: JSON.stringify({ code }) }),
@@ -151,9 +154,11 @@ const bin = {
   ecopoints: () => apiFetch('/api/bin/ecopoints'),
   // Devolve { key } uma única vez; no servidor fica só o hash.
   createKey: (id) => apiFetch(`/api/bin/ecopoints/${id}/key`, { method: 'POST' }),
-  // Simulador da lixeira (admin + webcam): identifica por foto e registra pelo QR do usuário.
+  // Simulador da lixeira (admin + webcam): 1) lê o QR e abre a sessão, 2) identifica e registra itens.
+  sessionStart: (data) => apiFetch('/api/bin/session/start', { method: 'POST', body: JSON.stringify(data) }),
   identify: (data) => apiFetch('/api/bin/identify', { method: 'POST', body: JSON.stringify(data) }),
-  checkin: (data) => apiFetch('/api/bin/checkin', { method: 'POST', body: JSON.stringify(data) }),
+  sessionItem: (data) => apiFetch('/api/bin/session/item', { method: 'POST', body: JSON.stringify(data) }),
+  sessionEnd: (data) => apiFetch('/api/bin/session/end', { method: 'POST', body: JSON.stringify(data) }),
 };
 
 // ── Integrações (Gemini via backend: POST /api/llm) ────────────────────────

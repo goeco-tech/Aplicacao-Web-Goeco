@@ -57,6 +57,52 @@ router.get('/qr-token', auth, (req, res) => {
   }
 });
 
+// GET /api/discards/bin-session — a sessão da lixeira mais recente (últimos 10 min).
+// É daqui que o site mostra "QR lido, você está conectado à lixeira X" e, conforme
+// a lixeira reconhece os itens, a lista do que já entrou na conta.
+router.get('/bin-session', auth, async (req, res) => {
+  try {
+    const [s] = await db.query(
+      `SELECT s.id, s.data_criacao, s.data_expiracao, e.nome AS ecoponto_nome,
+              (s.status = 'ativa' AND s.data_expiracao > NOW()) AS ativa
+         FROM sessoes_lixeira s LEFT JOIN ecopontos e ON e.id = s.ecoponto_id
+        WHERE s.email_usuario = ? AND s.data_criacao > NOW() - INTERVAL '10 minutes'
+        ORDER BY s.data_criacao DESC LIMIT 1`,
+      [req.user.email]
+    );
+    if (!s) return res.json({ session: null });
+
+    const itens = await db.buscar('descartes', 'WHERE sessao_id = ? ORDER BY data_criacao ASC', [s.id]);
+    res.json({
+      session: {
+        id: s.id,
+        active: s.ativa,
+        eco_point_name: s.ecoponto_nome,
+        started_at: s.data_criacao,
+        expires_at: s.data_expiracao,
+        items: itens.map((d) => ({ id: d.id, item: d.item, quantity: d.quantity, points: d.points, created_date: d.created_date })),
+        total_points: itens.reduce((soma, d) => soma + d.points, 0),
+      },
+    });
+  } catch (err) {
+    falhaInterna(req, res, err);
+  }
+});
+
+// POST /api/discards/bin-session/end — o usuário se desconecta da lixeira.
+router.post('/bin-session/end', auth, async (req, res) => {
+  try {
+    await db.query(
+      `UPDATE sessoes_lixeira SET status = 'encerrada', data_encerramento = NOW()
+        WHERE email_usuario = ? AND status = 'ativa'`,
+      [req.user.email]
+    );
+    res.json({ ok: true });
+  } catch (err) {
+    falhaInterna(req, res, err);
+  }
+});
+
 // GET /api/discards  — histórico do usuário logado
 router.get('/', auth, async (req, res) => {
   const limit = Math.min(parseInt(req.query.limit) || 20, 100);

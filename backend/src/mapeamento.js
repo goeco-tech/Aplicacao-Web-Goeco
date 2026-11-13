@@ -150,6 +150,7 @@ const MAPA = {
     ecoponto_id: 'eco_point_id',
     nome_ecoponto: 'eco_point_name',
     qtd_reconhecida: 'recognized_qty',
+    sessao_id: 'session_id',
     status: 'status',
     codigo: 'code',
     data_confirmacao: 'confirmed_date',

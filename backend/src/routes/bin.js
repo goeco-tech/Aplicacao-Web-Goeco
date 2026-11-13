@@ -132,17 +132,19 @@ router.post('/identify', lixeiraOuAdmin, async (req, res) => {
   }
 });
 
-// POST /api/bin/checkin   { qr, item_code, quantity?, eco_point_id? }
-// Depois que a lixeira identificou e o usuário confirmou o objeto, a câmera lê o
-// QR pessoal dele. Aqui o QR é validado e o descarte já nasce CONFIRMADO (a
-// lixeira reconheceu o item), somando os pontos na hora.
-router.post('/checkin', lixeiraOuAdmin, async (req, res) => {
-  const entrada = CATALOGO.find((c) => c.code === req.body.item_code);
-  if (!entrada) return res.status(400).json({ error: 'item_code desconhecido', valid: CATALOGO.map((c) => c.code) });
-  const qtd = Number(req.body.quantity ?? 1);
-  if (!Number.isInteger(qtd) || qtd < 1 || qtd > MAX_POR_REGISTRO)
-    return res.status(400).json({ error: `quantity deve ser de 1 a ${MAX_POR_REGISTRO}` });
+// ── Sessão da lixeira: 1º a lixeira lê o QR (identifica a conta), 2º reconhece os itens ──
 
+const SESSAO_MIN = 5; // sem atividade por tanto tempo, a sessão expira
+
+// Dispositivo real só mexe em sessões do próprio ecoponto; o simulador (admin) em qualquer uma.
+const eDispositivo = (req) => req.lixeira.quem.startsWith('lixeira:');
+
+// POST /api/bin/session/start   { qr, eco_point_id? }
+// A lixeira leu o QR pessoal. O servidor valida o token (assinado, 90 s, uso único),
+// descobre de quem é a conta e abre uma sessão. O site do usuário passa a mostrar
+// "conectado à lixeira X". Uma conta só tem uma sessão ativa, e uma lixeira só
+// atende uma conta por vez: abrir uma nova encerra as anteriores.
+router.post('/session/start', lixeiraOuAdmin, async (req, res) => {
   const qr = qrtoken.verificar(req.body.qr);
   if (!qr.ok)
     return res.status(qr.motivo === 'expirado' ? 410 : 400).json({
@@ -162,51 +164,142 @@ router.post('/checkin', lixeiraOuAdmin, async (req, res) => {
       if (!ecoponto) return res.status(400).json({ error: 'Ecoponto não encontrado' });
     }
 
-    const pontos = entrada.points * qtd;
-    const peso = Math.round(entrada.weight_kg * qtd * 100) / 100;
-    const co2 = Math.round(entrada.co2 * qtd * 100) / 100;
     const id = db.randomUUID();
-
     client = await db.pool.connect();
     await client.query('BEGIN');
+    await client.query(
+      `UPDATE sessoes_lixeira SET status = 'encerrada', data_encerramento = NOW()
+        WHERE status = 'ativa' AND (email_usuario = $1 OR ecoponto_id = $2)`,
+      [dono.email, ecoponto?.id || null]
+    );
+    let sessao;
     try {
-      // O `codigo` é único: o mesmo QR não gera dois descartes (foto do QR não serve para repetir).
-      await client.query(
-        `INSERT INTO descartes
-           (id, email_usuario, codigo_item, item, categoria, quantidade, peso_kg, pontos, co2_evitado_kg,
-            ecoponto_id, nome_ecoponto, status, codigo, qtd_reconhecida, data_confirmacao, confirmado_por)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'confirmado',$12,$6,NOW(),$13)`,
-        [id, dono.email, entrada.code, entrada.item, entrada.category, qtd, peso, pontos, co2,
-          ecoponto?.id || null, ecoponto?.name || null, `QR-${qr.nonce}`, req.lixeira.quem]
-      );
+      // `nonce` é único: o mesmo QR (foto, print) não abre uma segunda sessão.
+      ({ rows: [sessao] } = await client.query(
+        `INSERT INTO sessoes_lixeira (id, email_usuario, ecoponto_id, nonce, data_expiracao)
+         VALUES ($1,$2,$3,$4, NOW() + INTERVAL '${SESSAO_MIN} minutes')
+         RETURNING id, data_expiracao`,
+        [id, dono.email, ecoponto?.id || null, qr.nonce]
+      ));
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
       client.release();
       client = null;
-      if (err.code === '23505') return res.status(409).json({ error: 'Este QR Code já foi usado. Peça para atualizar o QR no celular.' });
+      if (err.code === '23505') return res.status(409).json({ error: 'Este QR Code já foi lido. Peça para atualizar o QR no celular.' });
       throw err;
     }
-
-    await aplicarConfirmacao(client, { email_usuario: dono.email, pontos, quantidade: qtd, peso_kg: peso, co2_evitado_kg: co2, item: entrada.item }, db.randomUUID);
     await client.query('COMMIT');
-    // Pool de 1 conexão na Vercel: soltar antes de consultar de novo (senão 504).
+    // Pool de 1 conexão na Vercel: soltar antes de usar o pool de novo (senão 504).
     client.release();
     client = null;
 
-    const [atual] = await db.buscar('usuarios', 'WHERE id = ?', [dono.id]);
     res.status(201).json({
       ok: true,
-      discard_id: id,
-      item: entrada.item,
-      quantity: qtd,
-      points: pontos,
-      user: { name: dono.display_name || dono.full_name, total_points: atual?.points ?? null },
+      session: { id: sessao.id, expires_at: sessao.data_expiracao, eco_point_name: ecoponto?.name || null },
+      user: { name: dono.display_name || dono.full_name, total_points: dono.points },
     });
   } catch (err) {
     if (client) await client.query('ROLLBACK').catch(() => {});
     falhaInterna(req, res, err);
   } finally {
     if (client) client.release();
+  }
+});
+
+// POST /api/bin/session/item   { session_id, item_code, quantity? }
+// A lixeira reconheceu (e o usuário confirmou) um item: o descarte nasce JÁ
+// CONFIRMADO na conta da sessão, soma os pontos e renova o prazo da sessão.
+router.post('/session/item', lixeiraOuAdmin, async (req, res) => {
+  const entrada = CATALOGO.find((c) => c.code === req.body.item_code);
+  if (!entrada) return res.status(400).json({ error: 'item_code desconhecido', valid: CATALOGO.map((c) => c.code) });
+  const qtd = Number(req.body.quantity ?? 1);
+  if (!Number.isInteger(qtd) || qtd < 1 || qtd > MAX_POR_REGISTRO)
+    return res.status(400).json({ error: `quantity deve ser de 1 a ${MAX_POR_REGISTRO}` });
+  if (typeof req.body.session_id !== 'string' || !req.body.session_id)
+    return res.status(400).json({ error: 'session_id é obrigatório' });
+
+  const pontos = entrada.points * qtd;
+  const peso = Math.round(entrada.weight_kg * qtd * 100) / 100;
+  const co2 = Math.round(entrada.co2 * qtd * 100) / 100;
+  const id = db.randomUUID();
+
+  let client;
+  try {
+    client = await db.pool.connect();
+    await client.query('BEGIN');
+
+    // FOR UPDATE: se o usuário encerrar a sessão ao mesmo tempo, um dos dois espera o outro.
+    const { rows: [sessao] } = await client.query(
+      `SELECT s.email_usuario, s.ecoponto_id, e.nome AS ecoponto_nome
+         FROM sessoes_lixeira s LEFT JOIN ecopontos e ON e.id = s.ecoponto_id
+        WHERE s.id = $1 AND s.status = 'ativa' AND s.data_expiracao > NOW()
+        FOR UPDATE OF s`,
+      [req.body.session_id]
+    );
+    const recusar = async (status, error) => {
+      await client.query('ROLLBACK').catch(() => {});
+      client.release();
+      client = null;
+      return res.status(status).json({ error });
+    };
+    if (!sessao) return await recusar(410, 'Sessão encerrada ou expirada. Leia o QR Code de novo.');
+    if (eDispositivo(req) && sessao.ecoponto_id !== req.lixeira.ecopontoId)
+      return await recusar(403, 'Esta sessão pertence a outra lixeira');
+
+    await client.query(
+      `INSERT INTO descartes
+         (id, email_usuario, codigo_item, item, categoria, quantidade, peso_kg, pontos, co2_evitado_kg,
+          ecoponto_id, nome_ecoponto, status, codigo, qtd_reconhecida, data_confirmacao, confirmado_por, sessao_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'confirmado',$12,$6,NOW(),$13,$14)`,
+      [id, sessao.email_usuario, entrada.code, entrada.item, entrada.category, qtd, peso, pontos, co2,
+        sessao.ecoponto_id, sessao.ecoponto_nome, `SES-${id}`, req.lixeira.quem, req.body.session_id]
+    );
+    await aplicarConfirmacao(client, { email_usuario: sessao.email_usuario, pontos, quantidade: qtd, peso_kg: peso, co2_evitado_kg: co2, item: entrada.item }, db.randomUUID);
+    await client.query(
+      `UPDATE sessoes_lixeira SET data_expiracao = NOW() + INTERVAL '${SESSAO_MIN} minutes' WHERE id = $1`,
+      [req.body.session_id]
+    );
+    await client.query('COMMIT');
+    client.release();
+    client = null;
+
+    const [atual] = await db.buscar('usuarios', 'WHERE email = ?', [sessao.email_usuario]);
+    res.status(201).json({
+      ok: true,
+      discard_id: id,
+      item: entrada.item,
+      quantity: qtd,
+      points: pontos,
+      user: { name: atual?.display_name || atual?.full_name || '', total_points: atual?.points ?? null },
+    });
+  } catch (err) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    falhaInterna(req, res, err);
+  } finally {
+    if (client) client.release();
+  }
+});
+
+// POST /api/bin/session/end   { session_id }
+// A lixeira encerra a sessão (fim do atendimento). Devolve o resumo do que foi descartado.
+router.post('/session/end', lixeiraOuAdmin, async (req, res) => {
+  if (typeof req.body.session_id !== 'string' || !req.body.session_id)
+    return res.status(400).json({ error: 'session_id é obrigatório' });
+  try {
+    const rows = await db.query(
+      `UPDATE sessoes_lixeira SET status = 'encerrada', data_encerramento = NOW()
+        WHERE id = ? AND status = 'ativa' AND (?::text IS NULL OR ecoponto_id = ?::text)
+        RETURNING id`,
+      [req.body.session_id, eDispositivo(req) ? req.lixeira.ecopontoId : null, eDispositivo(req) ? req.lixeira.ecopontoId : null]
+    );
+    if (!rows.length) return res.status(404).json({ error: 'Sessão ativa não encontrada' });
+    const resumo = await db.query(
+      'SELECT COUNT(*)::int AS itens, COALESCE(SUM(pontos),0)::int AS pontos FROM descartes WHERE sessao_id = ?',
+      [req.body.session_id]
+    );
+    res.json({ ok: true, items: resumo[0].itens, points: resumo[0].pontos });
+  } catch (err) {
+    falhaInterna(req, res, err);
   }
 });
 

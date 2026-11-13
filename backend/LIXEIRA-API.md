@@ -50,16 +50,24 @@ Resposta de sucesso: `{ "ok": true, "discard_id": "...", "recognized": 1, "expec
   entram quando o total declarado for reconhecido.
 - Descartes que a lixeira não confirmou podem ser confirmados manualmente por um admin em **Confirmar descartes**.
 
-## Fluxo B: a lixeira identifica primeiro e lê o QR do usuário depois
+## Fluxo B (sessão): a lixeira lê o QR primeiro e reconhece os itens depois
 
-1. A câmera da lixeira tira uma foto do objeto: `POST /api/bin/identify` com `{ "image": "data:image/jpeg;base64,..." }`
-   (cabeçalho `X-Bin-Key`). O Gemini identifica o objeto e a resposta traz todas as informações
-   (nome, marca, categoria, confiança, risco, materiais, como descartar) mais pontos, CO₂ e peso do catálogo.
-   Não registra nada.
-2. O usuário confirma o objeto na tela da lixeira.
-3. A câmera lê o **QR pessoal** do usuário (página "QR Code" do site). Ele é assinado, vale 90 s e só serve uma vez.
-4. `POST /api/bin/checkin` com `{ "qr": "GOECO-U....", "item_code": "celular", "quantity": 1 }` registra o
-   descarte **já confirmado** e soma os pontos. Erros: `400` QR inválido, `410` QR expirado, `409` QR já usado.
+1. **Ler o QR.** A câmera lê o **QR pessoal** do usuário (página "QR Code" do site; assinado, vale 90 s, uso único).
+   `POST /api/bin/session/start` com `{ "qr": "GOECO-U...." }` (cabeçalho `X-Bin-Key`) identifica a conta e abre uma
+   **sessão** de 5 minutos. O site do usuário passa a mostrar "QR lido, você está conectado à lixeira X".
+   Erros: `400` QR inválido, `410` QR expirado, `409` QR já lido.
+2. **Identificar o item.** `POST /api/bin/identify` com `{ "image": "data:image/jpeg;base64,..." }`. O Gemini identifica
+   o objeto e a resposta traz todas as informações (nome, marca, categoria, confiança, risco, materiais, como descartar)
+   mais pontos, CO₂ e peso do catálogo. Não registra nada.
+3. **Cadastrar.** O usuário confirma o objeto na tela da lixeira e ela chama `POST /api/bin/session/item` com
+   `{ "session_id": "...", "item_code": "celular", "quantity": 1 }`. O descarte nasce **já confirmado** na conta
+   da sessão, soma os pontos e renova o prazo da sessão. Erro `410`: sessão encerrada ou expirada, leia o QR de novo.
+   Repita 2 e 3 para mais itens.
+4. **Encerrar.** `POST /api/bin/session/end` com `{ "session_id": "..." }` devolve o resumo (itens e pontos).
+   O usuário também pode se desconectar pelo site, e a sessão expira sozinha após 5 minutos sem itens.
+
+Regras: uma conta só tem uma sessão ativa; uma lixeira atende uma conta por vez (abrir uma sessão nova encerra as
+anteriores); uma lixeira só mexe em sessões do próprio ecoponto.
 
 Para testar com a webcam do computador, entre como admin e abra **Simulador da lixeira** (`/lixeira`).
 No simulador o ecoponto é escolhido na tela e a autenticação é o login de admin, em vez da chave.
