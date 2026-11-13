@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import QrDescarte from "@/components/descarte/QrDescarte";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Recycle, Wifi, Loader2, LogOut, Smartphone, QrCode, AlertTriangle } from "lucide-react";
+import { Recycle, Wifi, Loader2, LogOut, Smartphone, QrCode, AlertTriangle, ExternalLink } from "lucide-react";
 
 // Renova o QR um pouco antes de vencer (ele vale 60 s e só conecta uma conta).
 const RENOVAR_EM_MS = 45000;
@@ -115,6 +115,16 @@ export default function SimuladorLixeira() {
                 <Smartphone className="w-4 h-4 mt-0.5 flex-shrink-0" />
                 No celular, abra a câmera (ou a página <strong className="mx-1">Conectar à lixeira</strong> do site) e aponte para este QR Code. Ele muda sozinho a cada minuto.
               </p>
+              {link && (
+                <div className="w-full max-w-sm rounded-xl border border-dashed p-4 text-left space-y-2">
+                  <p className="text-xs text-muted-foreground">
+                    <strong>Testando só com este computador?</strong> Abra o link do QR em outra aba: a conta conecta e a câmera do site abre com a webcam do computador. A sessão fica na mesma conta que está logada aqui.
+                  </p>
+                  <Button asChild variant="outline" size="sm" className="rounded-xl gap-2">
+                    <a href={link} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-4 h-4" /> Conectar em outra aba (teste)</a>
+                  </Button>
+                </div>
+              )}
             </div>
           ) : (
             <div className="flex flex-col items-center text-center gap-4">
