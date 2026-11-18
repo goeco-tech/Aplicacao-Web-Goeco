@@ -2,7 +2,6 @@ import React from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { motion, useScroll, useSpring } from "framer-motion";
 import Navbar from "./Navbar";
-import AuroraBackground from "./AuroraBackground";
 
 export default function AppLayout() {
   const { pathname } = useLocation();
@@ -11,7 +10,11 @@ export default function AppLayout() {
 
   return (
     <div className="min-h-screen relative">
-      <AuroraBackground />
+      {/* fundo branco com um brilho verde bem suave no topo */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 -z-10 pointer-events-none bg-[radial-gradient(90%_55%_at_50%_-8%,#d7f5e6_0%,transparent_62%),linear-gradient(180deg,#f7fbf8_0%,#eef5f0_100%)]"
+      />
 
       {/* barra de progresso da rolagem */}
       <motion.div

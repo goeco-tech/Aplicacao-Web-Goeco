@@ -10,7 +10,7 @@ import RoadmapSection from "@/components/home/RoadmapSection";
 
 export default function Home() {
   return (
-    <div>
+    <div className="tema-home">
       <HeroSection />
       <ProblemSection />
       <SolutionSection />

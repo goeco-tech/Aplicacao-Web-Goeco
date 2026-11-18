@@ -1,0 +1,114 @@
+/* =====================================================================
+   GO-ECO · tema BRANCO (principal)
+   ---------------------------------------------------------------------
+   A página inicial (src/pages/Home.jsx e src/components/home/*) foi
+   desenhada para fundo escuro: textos brancos, painéis de vidro, botões
+   translúcidos. Em vez de reescrever cada componente, este arquivo traduz
+   esses estilos para o claro, e só dentro de `.tema-home`.
+   As demais telas já usam os tokens claros de index.css.
+   ===================================================================== */
+
+.tema-home {
+  --claro-tinta: #0f2a20;
+  --claro-texto: #4a6358;
+  --claro-fraco: #8aa398;
+  --claro-linha: rgba(15, 80, 55, 0.12);
+  color: var(--claro-tinta);
+}
+
+/* textos: branco vira tinta escura; as transparências viram tons de cinza-verde */
+.tema-home .text-white { color: var(--claro-tinta); }
+.tema-home [class*="text-white/"] { color: var(--claro-texto); }
+.tema-home [class*="text-white/["] { color: rgba(15, 80, 55, 0.045); } /* numerais e marca d'água decorativos */
+.tema-home svg[class*="text-white/"] { color: var(--claro-fraco); }
+/* ícones e botões sobre cor forte continuam brancos */
+.tema-home svg.text-white,
+.tema-home button.text-white { color: #fff; }
+.tema-home .hover\:text-white:hover { color: var(--claro-tinta); }
+
+/* números e destaques em gradiente pastel: escurecidos para ler no branco */
+.tema-home .bg-clip-text { filter: brightness(0.82) saturate(1.25); }
+/* rótulos pastel */
+.tema-home .text-sky-300 { color: #0369a1; }
+.tema-home .text-rose-400 { color: #e11d48; }
+.tema-home .text-emerald-400 { color: #059669; }
+
+/* verdes claros demais para fundo branco */
+.tema-home .text-emerald-300 { color: #059669; }
+.tema-home .hover\:text-emerald-300:hover,
+.tema-home .group:hover .group-hover\:text-emerald-300 { color: #047857; }
+
+/* fundo e bordas */
+.tema-home [class*="border-white"] { border-color: var(--claro-linha); }
+.tema-home [class*="bg-white/"] { background-color: rgba(15, 80, 55, 0.1); }
+.tema-home [class*="bg-white/["] { background-color: rgba(255, 255, 255, 0.6); } /* faixa de itens */
+.tema-home [class*="bg-black/"] { background-color: rgba(255, 255, 255, 0.78); }
+
+/* painéis (antes vidro escuro) */
+.tema-home .eco-panel {
+  background: #fff;
+  border-color: var(--claro-linha);
+  -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 22px 50px -30px rgba(15, 80, 55, 0.4);
+}
+.tema-home .eco-spot::before {
+  background: radial-gradient(420px circle at var(--sx, 50%) var(--sy, 0%), rgba(16, 185, 129, 0.12), transparent 55%);
+}
+
+/* selo */
+.tema-home .eco-chip {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(5, 150, 105, 0.3);
+  box-shadow: none;
+}
+
+/* botões */
+.tema-home .eco-btn {
+  color: #fff;
+  background-image: linear-gradient(135deg, #10b981, #059669 55%, #0891b2);
+  border: 1px solid rgba(5, 150, 105, 0.55);
+  text-shadow: none;
+  -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+  box-shadow: 0 14px 32px -14px rgba(5, 150, 105, 0.7);
+}
+.tema-home .eco-btn-ghost,
+.tema-home .eco-liquid {
+  color: var(--claro-tinta);
+  background: #fff;
+  border: 1px solid rgba(5, 150, 105, 0.28);
+  -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+  box-shadow: 0 8px 22px -14px rgba(15, 80, 55, 0.4);
+}
+
+/* abas do bloco de educação: a pílula ativa vira esmeralda cheia, com texto branco */
+.tema-home .from-emerald-400\/30 {
+  background-image: linear-gradient(135deg, #10b981, #059669);
+  border-color: #059669;
+  box-shadow: 0 8px 20px -8px rgba(5, 150, 105, 0.6);
+}
+.tema-home button.text-white { color: #fff; }
+
+/* hero: o véu que escurecia as bordas vira véu branco */
+.tema-home [class*="radial-gradient(ellipse_at_50%_40%"] {
+  background-image: radial-gradient(ellipse at 50% 40%, transparent 10%, #f1f7f3 78%);
+}
+.tema-home [class*="from-[#03100c]"] {
+  background-image: linear-gradient(to top, #f1f7f3, transparent);
+}
+.tema-home video {
+  mix-blend-mode: multiply;
+  opacity: 0.1;
+}
+.tema-home .eco-orbit { border-color: rgba(5, 150, 105, 0.2); }
+
+/* rodapé */
+.tema-home footer {
+  background: #e9f2ec;
+  border-color: var(--claro-linha);
+  -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+}

@@ -1,7 +1,6 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { useEffect } from 'react';
 import { BrowserRouter as Router, Route, Routes, Navigate, useLocation } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
@@ -27,19 +26,11 @@ import Descarte from '@/pages/Descarte';
 import ConfirmarDescarte from '@/pages/ConfirmarDescarte';
 import SimuladorLixeira from '@/pages/SimuladorLixeira';
 
-// Liga o tema Aurora (src/aurora.css) em toda rota menos /login, que mantém o
-// visual original. A classe vai no <html> porque os portais do Radix (menus,
-// diálogos, toasts) são renderizados fora da árvore do layout.
-const ThemeScope = () => {
-  const { pathname } = useLocation();
-  useEffect(() => {
-    const ativo = pathname !== '/login';
-    document.documentElement.classList.toggle('eco-app', ativo);
-    return () => document.documentElement.classList.remove('eco-app');
-  }, [pathname]);
-  return null;
-};
-
+// O tema principal do site é o BRANCO (tokens claros de index.css).
+// O tema escuro "Aurora" (src/aurora.css) continua no projeto, mas só vale
+// com a classe `eco-app` no <html>, que ninguém liga mais. Para voltar a ele
+// basta restaurar o ThemeScope que fazia isso (histórico do git) e o
+// <AuroraBackground /> no AppLayout.
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isAuthenticated } = useAuth();
   const location = useLocation();
@@ -95,7 +86,6 @@ function App() {
     <AuthProvider>
       <QueryClientProvider client={queryClientInstance}>
         <Router>
-          <ThemeScope />
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/*" element={<AuthenticatedApp />} />

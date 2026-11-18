@@ -66,8 +66,8 @@ export default function Navbar() {
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         className={`max-w-7xl mx-auto rounded-[1.6rem] border transition-all duration-500 ${
           scrolled
-            ? "bg-[#06140f]/75 border-white/15 shadow-[0_20px_60px_-25px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.1)]"
-            : "bg-white/[0.04] border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+            ? "bg-white/90 border-slate-200 shadow-[0_18px_50px_-24px_rgba(15,80,55,0.35)]"
+            : "bg-white/75 border-slate-200/80 shadow-[0_8px_30px_-20px_rgba(15,80,55,0.25)]"
         } backdrop-blur-2xl backdrop-saturate-150`}
       >
         <div className="flex items-center justify-between h-16 px-3 sm:px-4">
@@ -81,13 +81,13 @@ export default function Navbar() {
               <Leaf className="w-5 h-5 text-[#03100c]" strokeWidth={2.4} />
               <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-cyan-300 rounded-full border-2 border-[#06140f] animate-pulse" />
             </motion.div>
-            <span className="font-outfit font-extrabold text-xl tracking-tight text-white">
+            <span className="font-outfit font-extrabold text-xl tracking-tight text-slate-900">
               GO<span className="text-gradient">-ECO</span>
             </span>
           </Link>
 
           {/* Navegação (desktop) */}
-          <div className="hidden lg:flex items-center gap-0.5 p-1 rounded-2xl bg-black/20 border border-white/[0.06]">
+          <div className="hidden lg:flex items-center gap-0.5 p-1 rounded-2xl bg-slate-100/80 border border-slate-200/70">
             {NAV_LINKS.map((link) => {
               const Icon = link.icon;
               const active = location.pathname === link.path;
@@ -96,17 +96,17 @@ export default function Navbar() {
                   key={link.path}
                   to={link.path}
                   className={`relative flex items-center gap-1.5 px-3 xl:px-3.5 py-2 rounded-xl text-[13px] font-medium transition-colors duration-200 ${
-                    active ? "text-white" : "text-white/55 hover:text-white"
+                    active ? "text-emerald-900" : "text-slate-500 hover:text-slate-900"
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="nav-pill"
                       transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                      className="absolute inset-0 rounded-xl bg-gradient-to-b from-emerald-400/25 to-emerald-500/10 border border-emerald-300/30 shadow-[0_0_20px_-4px_rgba(52,211,153,0.6),inset_0_1px_0_rgba(255,255,255,0.18)]"
+                      className="absolute inset-0 rounded-xl bg-white border border-emerald-300/70 shadow-[0_6px_16px_-8px_rgba(5,150,105,0.5)]"
                     />
                   )}
-                  <Icon className={`relative w-3.5 h-3.5 hidden xl:block ${active ? "text-emerald-300" : ""}`} />
+                  <Icon className={`relative w-3.5 h-3.5 hidden xl:block ${active ? "text-emerald-600" : ""}`} />
                   <span className="relative">{link.label}</span>
                 </Link>
               );
@@ -120,7 +120,7 @@ export default function Navbar() {
                 <Link
                   to="/notificacoes"
                   aria-label="Notificações"
-                  className="relative w-10 h-10 rounded-xl flex items-center justify-center text-white/70 hover:text-white bg-white/[0.04] hover:bg-white/10 border border-white/10 transition-colors"
+                  className="relative w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 transition-colors"
                 >
                   <Bell className="w-[18px] h-[18px]" />
                   {unreadCount > 0 && (
@@ -145,8 +145,8 @@ export default function Navbar() {
                         <span className="absolute -bottom-1 -right-1 text-[10px]">{levelInfo.badge}</span>
                       </div>
                       <div className="hidden sm:block text-left">
-                        <p className="text-xs font-semibold leading-none text-white">{displayName.split(" ")[0]}</p>
-                        <p className="text-[10px] text-emerald-300/90 mt-1 font-medium">{user.points || 0} pts</p>
+                        <p className="text-xs font-semibold leading-none text-slate-900">{displayName.split(" ")[0]}</p>
+                        <p className="text-[10px] text-emerald-700 mt-1 font-medium">{user.points || 0} pts</p>
                       </div>
                     </button>
                   </DropdownMenuTrigger>
@@ -207,7 +207,7 @@ export default function Navbar() {
             {/* Menu (mobile) */}
             <button
               aria-label={mobileOpen ? "Fechar menu" : "Abrir menu"}
-              className="lg:hidden w-10 h-10 rounded-xl flex items-center justify-center text-white"
+              className="lg:hidden w-10 h-10 rounded-xl flex items-center justify-center text-slate-700"
               onClick={() => setMobileOpen(!mobileOpen)}
             >
               <AnimatePresence mode="wait" initial={false}>
@@ -233,7 +233,7 @@ export default function Navbar() {
               animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-              className="lg:hidden overflow-hidden border-t border-white/10"
+              className="lg:hidden overflow-hidden border-t border-slate-200"
             >
               <div className="p-3 grid grid-cols-2 gap-1.5">
                 {NAV_LINKS.map((link, i) => {
@@ -250,11 +250,11 @@ export default function Navbar() {
                         to={link.path}
                         className={`flex items-center gap-2.5 px-3.5 py-3 rounded-xl text-sm font-medium border transition-colors ${
                           active
-                            ? "bg-emerald-400/15 border-emerald-300/30 text-white"
-                            : "bg-white/[0.03] border-white/[0.06] text-white/65 hover:text-white hover:bg-white/[0.08]"
+                            ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                            : "bg-white border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50"
                         }`}
                       >
-                        <Icon className={`w-4 h-4 ${active ? "text-emerald-300" : ""}`} />
+                        <Icon className={`w-4 h-4 ${active ? "text-emerald-600" : ""}`} />
                         {link.label}
                       </Link>
                     </motion.div>
